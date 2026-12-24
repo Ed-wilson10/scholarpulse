@@ -126,7 +126,7 @@ export default function RegisterForm() {
       </div>
 
       {error && (
-        <p className="rounded-xl bg-[#FFE9E3] px-4 py-3 text-[12.5px] font-semibold text-[#C2410C]">
+        <p className="rounded-xl bg-[var(--coral-soft)] px-4 py-3 text-[12.5px] font-semibold text-[var(--coral-deep)]">
           {error}
         </p>
       )}

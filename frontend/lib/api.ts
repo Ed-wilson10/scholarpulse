@@ -1,4 +1,4 @@
-import type { Opportunity, Paginated } from "./types";
+import type { DocumentUploadResult, Opportunity, Paginated } from "./types";
 
 export const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api";
@@ -77,15 +77,36 @@ export function clearTokens() {
 
 export async function authFetch(path: string, options: RequestInit = {}) {
   const token = getToken();
+  const isFormData =
+    typeof FormData !== "undefined" && options.body instanceof FormData;
   const res = await fetch(`${API_URL}${path}`, {
     ...options,
     headers: {
-      "Content-Type": "application/json",
+      ...(!isFormData ? { "Content-Type": "application/json" } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options.headers || {}),
     },
   });
   return res;
+}
+
+export async function uploadCv(file: File): Promise<DocumentUploadResult> {
+  const form = new FormData();
+  form.append("document_type", "cv");
+  form.append("file", file);
+  const res = await authFetch("/documents/cv/", {
+    method: "POST",
+    body: form,
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const detail =
+      body.file?.[0] ||
+      body.detail ||
+      "The CV could not be validated.";
+    throw new Error(String(detail));
+  }
+  return body as DocumentUploadResult;
 }
 
 export async function login(email: string, password: string) {

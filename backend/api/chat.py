@@ -1,8 +1,7 @@
-"""Scholarship assistant.
+"""Scholarship guide.
 
-A small retrieval + intent engine that answers questions about scholarship
-types, required documents, deadlines and eligibility using the live database.
-No external API is required; an optional OpenAI polish can be enabled later.
+A focused database-backed guide for scholarship types, required documents,
+deadlines and eligibility.
 """
 from __future__ import annotations
 
@@ -181,7 +180,7 @@ def answer_question(message: str, user=None) -> dict[str, Any]:
 
     if raw in GREETINGS or any(raw.startswith(g + " ") for g in GREETINGS):
         return _response(
-            "Hello! I'm the ScholarPulse assistant. I can help you with scholarship "
+            "Hello! I'm the ScholarPulse guide. I can help you with scholarship "
             "types, the documents you need, deadlines and eligibility. "
             "Try: \"What masters scholarships are open?\" or \"What documents do I need for DAAD?\"",
             "greeting",

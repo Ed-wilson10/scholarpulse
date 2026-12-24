@@ -6,7 +6,7 @@ export const metadata = { title: "Create account — ScholarPulse" };
 export default function RegisterPage() {
   return (
     <div className="container-x grid gap-10 py-14 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-      <div className="relative order-2 hidden overflow-hidden rounded-[32px] bg-[#E8EDFF] p-9 lg:order-1 lg:block">
+      <div className="relative order-2 hidden overflow-hidden rounded-[32px] bg-[var(--cobalt-soft)] p-9 lg:order-1 lg:block">
         <span className="pill bg-white text-[var(--cobalt)] shadow-sm">Levels 100 → 400</span>
         <h2 className="mt-5 text-[32px] font-black leading-[1.05]">
           Built around how students actually search.

@@ -11,12 +11,21 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .chat import answer_question
-from .models import Category, ChatLog, NewsletterSubscriber, Opportunity, Profile
+from .models import (
+    AdminActivity,
+    Category,
+    ChatLog,
+    NewsletterSubscriber,
+    Opportunity,
+    Profile,
+)
 from .serializers import (
+    AdminActivitySerializer,
     AdminOpportunitySerializer,
     CategorySerializer,
     ChatLogSerializer,
     ChatRequestSerializer,
+    DocumentUploadSerializer,
     NewsletterSerializer,
     OpportunityDetailSerializer,
     OpportunityListSerializer,
@@ -26,7 +35,7 @@ from .serializers import (
 
 
 class OpportunityViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = Opportunity.objects.filter(is_active=True).select_related("category")
+    queryset = Opportunity.objects.filter(is_active=True, kind="scholarship").select_related("category")
     lookup_field = "slug"
 
     def get_serializer_class(self):
@@ -156,6 +165,16 @@ class ToggleSavedView(APIView):
         return Response({"saved": saved, "slug": slug})
 
 
+class DocumentUploadView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = DocumentUploadSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        upload = serializer.save(user=request.user, document_type="cv")
+        return Response(DocumentUploadSerializer(upload).data, status=status.HTTP_201_CREATED)
+
+
 # ----------------------------- Admin portal -----------------------------
 
 
@@ -164,18 +183,19 @@ class AdminStatsView(APIView):
 
     def get(self, request):
         today = timezone.localdate()
+        scholarship_qs = Opportunity.objects.filter(kind="scholarship")
         return Response(
             {
-                "opportunities": Opportunity.objects.count(),
-                "active": Opportunity.objects.filter(is_active=True).count(),
-                "closing_soon": Opportunity.objects.filter(
+                "opportunities": scholarship_qs.count(),
+                "active": scholarship_qs.filter(is_active=True).count(),
+                "closing_soon": scholarship_qs.filter(
                     is_active=True, deadline__gte=today, deadline__lte=today + timedelta(days=30)
                 ).count(),
                 "users": User.objects.count(),
                 "new_users_7d": User.objects.filter(date_joined__gte=timezone.now() - timedelta(days=7)).count(),
                 "subscribers": NewsletterSubscriber.objects.count(),
                 "chats": ChatLog.objects.count(),
-                "by_kind": list(Opportunity.objects.values("kind").annotate(count=Count("id"))),
+                "by_kind": list(scholarship_qs.values("kind").annotate(count=Count("id"))),
             }
         )
 
@@ -190,7 +210,7 @@ class AdminUsersView(generics.ListAPIView):
 
 class AdminOpportunityViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdminUser]
-    queryset = Opportunity.objects.select_related("category").all()
+    queryset = Opportunity.objects.filter(kind="scholarship").select_related("category")
     serializer_class = AdminOpportunitySerializer
     lookup_field = "slug"
 
@@ -201,6 +221,38 @@ class AdminOpportunityViewSet(viewsets.ModelViewSet):
         self.check_object_permissions(self.request, obj)
         return obj
 
+    def perform_create(self, serializer):
+        opportunity = serializer.save(kind="scholarship")
+        AdminActivity.objects.create(
+            actor=self.request.user,
+            action="created",
+            object_type="opportunity",
+            object_repr=opportunity.title,
+        )
+
+    def perform_update(self, serializer):
+        opportunity = serializer.save(kind="scholarship")
+        fields = sorted(self.request.data.keys())
+        AdminActivity.objects.create(
+            actor=self.request.user,
+            action="toggled" if len(fields) == 1 and fields[0] in {
+                "is_active", "featured", "verified"
+            } else "updated",
+            object_type="opportunity",
+            object_repr=opportunity.title,
+            details={"fields": fields},
+        )
+
+    def perform_destroy(self, instance):
+        title = instance.title
+        instance.delete()
+        AdminActivity.objects.create(
+            actor=self.request.user,
+            action="deleted",
+            object_type="opportunity",
+            object_repr=title,
+        )
+
 
 class AdminChatLogView(generics.ListAPIView):
     permission_classes = [IsAdminUser]
@@ -208,3 +260,11 @@ class AdminChatLogView(generics.ListAPIView):
 
     def get_queryset(self):
         return ChatLog.objects.all()[:100]
+
+
+class AdminActivityView(generics.ListAPIView):
+    permission_classes = [IsAdminUser]
+    serializer_class = AdminActivitySerializer
+
+    def get_queryset(self):
+        return AdminActivity.objects.select_related("actor")[:100]

@@ -8,9 +8,18 @@
     --paper: #ffffff;
     --cobalt: #2350ff;
     --cobalt-deep: #1637b8;
+    --cobalt-soft: #e8edff;
     --coral: #ff5a36;
+    --coral-deep: #c2410c;
+    --coral-soft: #ffe9e3;
     --amber: #ffb703;
+    --amber-deep: #b45309;
+    --amber-soft: #fff4dc;
     --mint: #05c793;
+    --mint-deep: #059669;
+    --mint-soft: #e3fbf3;
+    --neutral: #6b7280;
+    --neutral-soft: #f1f2f6;
     --violet: #7c3aed;
     --line: rgba(11, 18, 32, 0.1);
   }

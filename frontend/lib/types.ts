@@ -83,3 +83,13 @@ export type Paginated<T> = {
   previous: string | null;
   results: T[];
 };
+
+export type DocumentUploadResult = {
+  id: number;
+  document_type: "cv";
+  original_filename: string;
+  file_size: number;
+  validation_status: "valid";
+  validation_message: string;
+  created_at: string;
+};

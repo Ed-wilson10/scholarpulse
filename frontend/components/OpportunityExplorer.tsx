@@ -7,11 +7,6 @@ import OpportunityCard from "./OpportunityCard";
 const KINDS = [
   { value: "", label: "All" },
   { value: "scholarship", label: "Scholarships" },
-  { value: "exchange", label: "Exchange" },
-  { value: "tech", label: "Tech training" },
-  { value: "linkedin", label: "LinkedIn" },
-  { value: "internship", label: "Internships" },
-  { value: "graduate", label: "Graduate roles" },
 ];
 
 const LEVELS = ["100", "200", "300", "400"];
@@ -136,7 +131,7 @@ export default function OpportunityExplorer({
                 className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition ${
                   kind === k.value
                     ? "bg-[var(--ink)] text-white"
-                    : "bg-[var(--cream)] text-[var(--ink-soft)] hover:bg-[#E8EDFF] hover:text-[var(--cobalt)]"
+                    : "bg-[var(--cream)] text-[var(--ink-soft)] hover:bg-[var(--cobalt-soft)] hover:text-[var(--cobalt)]"
                 }`}
               >
                 {k.label}

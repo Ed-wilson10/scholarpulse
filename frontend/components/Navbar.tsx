@@ -6,10 +6,10 @@ import { clearTokens, fetchMe, getToken } from "@/lib/api";
 import type { User } from "@/lib/types";
 
 const links = [
-  { href: "/opportunities", label: "All opportunities" },
+  { href: "/opportunities", label: "All scholarships" },
   { href: "/opportunities?kind=scholarship", label: "Scholarships" },
-  { href: "/opportunities?kind=exchange", label: "Exchange" },
-  { href: "/opportunities?kind=tech", label: "Tech training" },
+  { href: "/opportunities?study=masters", label: "Masters" },
+  { href: "/opportunities?study=undergraduate", label: "Undergraduate" },
 ];
 
 export default function Navbar() {

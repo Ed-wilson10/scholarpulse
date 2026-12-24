@@ -54,6 +54,16 @@ type Chat = {
   created_at: string;
 };
 
+type Activity = {
+  id: number;
+  actor: string;
+  action: "created" | "updated" | "toggled" | "deleted";
+  object_type: string;
+  object_repr: string;
+  details: { fields?: string[] };
+  created_at: string;
+};
+
 type Category = { id: number; name: string; slug: string; color: string };
 
 type FormState = {
@@ -120,11 +130,12 @@ function fmtDate(value: string | null) {
 export default function AdminPortalPage() {
   const [me, setMe] = useState<User | null>(null);
   const [checking, setChecking] = useState(true);
-  const [tab, setTab] = useState<"overview" | "listings" | "users" | "chats">("overview");
+  const [tab, setTab] = useState<"overview" | "listings" | "users" | "chats" | "activity">("overview");
   const [stats, setStats] = useState<Stats | null>(null);
   const [opps, setOpps] = useState<AdminOpp[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [chats, setChats] = useState<Chat[]>([]);
+  const [activity, setActivity] = useState<Activity[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -146,12 +157,13 @@ export default function AdminPortalPage() {
     setLoading(true);
     setError("");
     try {
-      const [statsRes, oppsRes, usersRes, chatsRes, catRes] = await Promise.all([
+      const [statsRes, oppsRes, usersRes, chatsRes, catRes, activityRes] = await Promise.all([
         authFetch("/admin/stats/"),
         authFetch("/admin/opportunities/"),
         authFetch("/admin/users/"),
         authFetch("/admin/chats/"),
         authFetch("/categories/"),
+        authFetch("/admin/activity/"),
       ]);
 
       if (!statsRes.ok) {
@@ -164,6 +176,7 @@ export default function AdminPortalPage() {
       setUsers(unwrap<User>(await usersRes.json()));
       setChats(unwrap<Chat>(await chatsRes.json()));
       setCategories(unwrap<Category>(await catRes.json()));
+      setActivity(unwrap<Activity>(await activityRes.json()));
     } catch {
       setError("Could not reach the backend. Is the Django server running?");
     } finally {
@@ -362,6 +375,7 @@ export default function AdminPortalPage() {
     { id: "listings", label: `Opportunities (${opps.length})`, icon: "🎓" },
     { id: "users", label: `New accounts (${users.length})`, icon: "👥" },
     { id: "chats", label: "Chatbot logs", icon: "💬" },
+    { id: "activity", label: "Activity", icon: "🛡️" },
   ] as const;
 
   return (
@@ -375,7 +389,7 @@ export default function AdminPortalPage() {
             ScholarPulse control room
           </h1>
           <p className="mt-2 text-[13.5px] text-[var(--ink-soft)]">
-            Manage listings, watch new sign-ups, and see what students ask the assistant.
+            Manage listings, watch new sign-ups, and see what students ask the guide.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -387,7 +401,7 @@ export default function AdminPortalPage() {
       </div>
 
       {error && (
-        <p className="mt-5 rounded-2xl bg-[#FFE9E3] px-5 py-3.5 text-[13px] font-semibold text-[#C2410C]">
+        <p className="mt-5 rounded-2xl bg-[var(--coral-soft)] px-5 py-3.5 text-[13px] font-semibold text-[var(--coral-deep)]">
           {error}
         </p>
       )}
@@ -412,10 +426,10 @@ export default function AdminPortalPage() {
         <div className="mt-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { label: "Total opportunities", value: stats?.opportunities ?? opps.length, tint: "#E8EDFF", color: "#2350FF", icon: "🎓" },
-              { label: "Active listings", value: stats?.active ?? opps.filter((o) => o.is_active).length, tint: "#E3FBF3", color: "#059669", icon: "✅" },
-              { label: "Closing in 30 days", value: stats?.closing_soon ?? 0, tint: "#FFE9E3", color: "#C2410C", icon: "⏰" },
-              { label: "Registered students", value: stats?.users ?? users.length, tint: "#FFF4DC", color: "#B45309", icon: "👥" },
+              { label: "Total opportunities", value: stats?.opportunities ?? opps.length, tint: "var(--cobalt-soft)", color: "var(--cobalt)", icon: "🎓" },
+              { label: "Active listings", value: stats?.active ?? opps.filter((o) => o.is_active).length, tint: "var(--mint-soft)", color: "var(--mint-deep)", icon: "✅" },
+              { label: "Closing in 30 days", value: stats?.closing_soon ?? 0, tint: "var(--coral-soft)", color: "var(--coral-deep)", icon: "⏰" },
+              { label: "Registered students", value: stats?.users ?? users.length, tint: "var(--amber-soft)", color: "var(--amber-deep)", icon: "👥" },
             ].map((s) => (
               <div key={s.label} className="card p-5">
                 <div className="flex items-center justify-between">
@@ -561,7 +575,7 @@ export default function AdminPortalPage() {
                           <button
                             onClick={() => toggleField(op, "is_active")}
                             className={`rounded-full px-2 py-1 text-[10px] font-black ${
-                              op.is_active ? "bg-[#E3FBF3] text-[#059669]" : "bg-[#F1F2F6] text-[#6B7280]"
+                              op.is_active ? "bg-[var(--mint-soft)] text-[var(--mint-deep)]" : "bg-[var(--neutral-soft)] text-[var(--neutral)]"
                             }`}
                           >
                             {op.is_active ? "Active" : "Hidden"}
@@ -569,7 +583,7 @@ export default function AdminPortalPage() {
                           <button
                             onClick={() => toggleField(op, "featured")}
                             className={`rounded-full px-2 py-1 text-[10px] font-black ${
-                              op.featured ? "bg-[#FFF4DC] text-[#B45309]" : "bg-[#F1F2F6] text-[#6B7280]"
+                              op.featured ? "bg-[var(--amber-soft)] text-[var(--amber-deep)]" : "bg-[var(--neutral-soft)] text-[var(--neutral)]"
                             }`}
                           >
                             ★ Featured
@@ -577,7 +591,7 @@ export default function AdminPortalPage() {
                           <button
                             onClick={() => toggleField(op, "verified")}
                             className={`rounded-full px-2 py-1 text-[10px] font-black ${
-                              op.verified ? "bg-[#E8EDFF] text-[#2350FF]" : "bg-[#F1F2F6] text-[#6B7280]"
+                              op.verified ? "bg-[var(--cobalt-soft)] text-[var(--cobalt)]" : "bg-[var(--neutral-soft)] text-[var(--neutral)]"
                             }`}
                           >
                             ✓ Verified
@@ -602,7 +616,7 @@ export default function AdminPortalPage() {
                           </button>
                           <button
                             onClick={() => remove(op)}
-                            className="rounded-lg border border-[#FF5A36]/30 px-2.5 py-1.5 text-[11px] font-bold text-[#C2410C] hover:bg-[#FFE9E3]"
+                            className="rounded-lg border border-[var(--coral)]/30 px-2.5 py-1.5 text-[11px] font-bold text-[var(--coral-deep)] hover:bg-[var(--coral-soft)]"
                           >
                             Delete
                           </button>
@@ -651,7 +665,7 @@ export default function AdminPortalPage() {
                     <td className="px-5 py-3">
                       <span className="block font-bold">
                         {u.first_name} {u.last_name}
-                        {u.is_staff && <span className="ml-2 rounded bg-[#E8EDFF] px-1.5 py-0.5 text-[9.5px] font-black text-[var(--cobalt)]">STAFF</span>}
+                        {u.is_staff && <span className="ml-2 rounded bg-[var(--cobalt-soft)] px-1.5 py-0.5 text-[9.5px] font-black text-[var(--cobalt)]">STAFF</span>}
                       </span>
                       <span className="block text-[11px] text-[var(--ink-soft)]">{u.email}</span>
                     </td>
@@ -690,10 +704,11 @@ export default function AdminPortalPage() {
               No chatbot messages yet.
             </div>
           )}
+
           {chats.map((c) => (
             <div key={c.id} className="card p-5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="pill bg-[#E8EDFF] text-[var(--cobalt)]">{c.intent || "chat"}</span>
+                <span className="pill bg-[var(--cobalt-soft)] text-[var(--cobalt)]">{c.intent || "chat"}</span>
                 <span className="text-[11px] text-[var(--ink-soft)]">
                   {new Date(c.created_at).toLocaleString("en-GB", {
                     day: "2-digit",
@@ -714,9 +729,43 @@ export default function AdminPortalPage() {
         </div>
       )}
 
+      {/* ---------------- ACTIVITY ---------------- */}
+      {tab === "activity" && (
+        <div className="mt-6 space-y-3">
+          <div className="card p-5">
+            <h2 className="text-[16px] font-black">Admin activity log</h2>
+            <p className="mt-1 text-[12px] text-[var(--ink-soft)]">
+              The last 100 administrative changes, newest first.
+            </p>
+          </div>
+          {activity.map((item) => (
+            <div key={item.id} className="card flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center">
+              <div>
+                <p className="text-[13px] font-bold">
+                  {item.actor || "A team account"} {item.action} {item.object_type}: {item.object_repr}
+                </p>
+                {item.details?.fields?.length ? (
+                  <p className="mt-1 text-[11.5px] text-[var(--ink-soft)]">
+                    Fields: {item.details.fields.join(", ")}
+                  </p>
+                ) : null}
+              </div>
+              <span className="text-[11px] text-[var(--ink-soft)]">
+                {new Date(item.created_at).toLocaleString("en-GB")}
+              </span>
+            </div>
+          ))}
+          {activity.length === 0 && (
+            <div className="card p-8 text-center text-[13px] text-[var(--ink-soft)]">
+              No administrative activity yet.
+            </div>
+          )}
+        </div>
+      )}
+
       {/* ---------------- FORM PANEL ---------------- */}
       {panelOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#0b1220]/55 p-3 py-8 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[var(--ink)]/55 p-3 py-8 backdrop-blur-sm">
           <form
             onSubmit={save}
             className="w-full max-w-3xl overflow-hidden rounded-3xl border border-[var(--line)] bg-white shadow-2xl"
@@ -763,11 +812,6 @@ export default function AdminPortalPage() {
                   <label className="label">Type *</label>
                   <select value={form.kind} onChange={(e) => set("kind", e.target.value)} className="field">
                     <option value="scholarship">Scholarship</option>
-                    <option value="exchange">Exchange program</option>
-                    <option value="tech">Tech training</option>
-                    <option value="linkedin">LinkedIn opportunity</option>
-                    <option value="internship">Internship</option>
-                    <option value="graduate">Graduate role</option>
                   </select>
                 </div>
                 <div>
@@ -877,7 +921,7 @@ export default function AdminPortalPage() {
               </div>
 
               {formError && (
-                <p className="mt-4 rounded-xl bg-[#FFE9E3] px-4 py-3 text-[12.5px] font-semibold text-[#C2410C]">
+                <p className="mt-4 rounded-xl bg-[var(--coral-soft)] px-4 py-3 text-[12.5px] font-semibold text-[var(--coral-deep)]">
                   {formError}
                 </p>
               )}

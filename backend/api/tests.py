@@ -1,11 +1,12 @@
 from datetime import date, timedelta
 
 from django.contrib.auth.models import User
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
 from .chat import answer_question
-from .models import Category, Opportunity
+from .models import AdminActivity, Category, DocumentUpload, Opportunity
 
 
 class ScholarshipApiTests(APITestCase):
@@ -77,6 +78,7 @@ class ScholarshipApiTests(APITestCase):
         slugs = {item["slug"] for item in results}
         self.assertIn("test-masters-scholarship", slugs)
         self.assertNotIn("hidden-scholarship", slugs)
+        self.assertNotIn("closed-exchange-program", slugs)
 
     def test_detail_increments_views(self):
         res = self.client.get("/api/opportunities/test-masters-scholarship/")
@@ -133,7 +135,7 @@ class ScholarshipApiTests(APITestCase):
         self.client.force_authenticate(self.staff)
         res = self.client.get("/api/admin/stats/")
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(res.json()["opportunities"], 3)
+        self.assertEqual(res.json()["opportunities"], 2)
 
     def test_admin_can_create_opportunity(self):
         self.client.force_authenticate(self.staff)
@@ -154,6 +156,39 @@ class ScholarshipApiTests(APITestCase):
         )
         self.assertEqual(res.status_code, 201, res.content)
         self.assertTrue(Opportunity.objects.filter(slug="new-admin-scholarship").exists())
+        activity = AdminActivity.objects.get(action="created")
+        self.assertEqual(activity.object_repr, "New Admin Scholarship")
+
+        activity_res = self.client.get("/api/admin/activity/")
+        self.assertEqual(activity_res.status_code, 200)
+        self.assertEqual(activity_res.json()["results"][0]["action"], "created")
+
+    def test_cv_upload_requires_auth_and_validates_content(self):
+        url = "/api/documents/cv/"
+        invalid = SimpleUploadedFile("notes.txt", b"Shopping list", content_type="text/plain")
+        self.assertEqual(self.client.post(url, {"file": invalid}, format="multipart").status_code, 401)
+
+        self.client.force_authenticate(self.student)
+        invalid.seek(0)
+        response = self.client.post(url, {"file": invalid}, format="multipart")
+        self.assertEqual(response.status_code, 400)
+
+        valid = SimpleUploadedFile(
+            "my-cv.txt",
+            b"Curriculum Vitae\nEducation: University of Ghana\nExperience: Software Intern",
+            content_type="text/plain",
+        )
+        response = self.client.post(url, {"file": valid}, format="multipart")
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(response.json()["validation_status"], "valid")
+        upload = DocumentUpload.objects.get(user=self.student)
+        upload.file.delete(save=False)
+        upload.delete()
+
+    def test_chat_response_does_not_expose_internal_recording_notice(self):
+        response = self.client.post("/api/chat/", {"message": "hello"}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("recording_notice", response.json())
 
     def test_chat_documents_and_deadline(self):
         result = answer_question("What documents do I need for the Test Masters Scholarship?")

@@ -15,7 +15,7 @@ type Msg = {
 const WELCOME: Msg = {
   role: "bot",
   text:
-    "Hi, I'm Pulse — the ScholarPulse assistant. I can help with **scholarship types**, **documents you need**, **deadlines** and **eligibility** for university students in Ghana. What are you looking for?",
+    "Hi, I'm Pulse — your ScholarPulse scholarship guide. I can help with **scholarship types**, **documents you need**, **deadlines** and **eligibility** for university students in Ghana. What are you looking for?",
   suggestions: [
     "What scholarships are open for masters?",
     "What documents do I need for DAAD?",
@@ -106,7 +106,7 @@ export default function ChatWidget() {
           setPulse(false);
         }}
         className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-full bg-[var(--cobalt)] px-4 py-3.5 text-white shadow-[0_16px_40px_rgba(35,80,255,0.42)] transition hover:scale-[1.03]"
-        aria-label={open ? "Close scholarship assistant" : "Open scholarship assistant"}
+        aria-label={open ? "Close scholarship guide" : "Open scholarship guide"}
       >
         <span className="relative grid h-6 w-6 place-items-center">
           <span className="text-[19px] leading-none">{open ? "×" : "💬"}</span>
@@ -121,13 +121,13 @@ export default function ChatWidget() {
 
       {open && (
         <section className="fixed bottom-[86px] right-3 z-50 flex max-h-[min(620px,80vh)] w-[calc(100vw-24px)] flex-col overflow-hidden rounded-3xl border border-[var(--line)] bg-white shadow-[0_30px_80px_rgba(11,18,32,0.28)] sm:right-5 sm:w-[400px]">
-          <header className="flex items-center gap-3 bg-[#0b1220] px-4 py-3.5 text-white">
+          <header className="flex items-center gap-3 bg-[var(--ink)] px-4 py-3.5 text-white">
             <div className="relative grid h-9 w-9 place-items-center rounded-xl bg-[var(--cobalt)] text-sm font-black">
               P
-              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#0b1220] bg-[var(--mint)]" />
+              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--ink)] bg-[var(--mint)]" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[13.5px] font-extrabold leading-tight">Pulse — scholarship assistant</p>
+              <p className="text-[13.5px] font-extrabold leading-tight">Pulse — scholarship guide</p>
               <p className="text-[11px] text-white/55">Answers about scholarships only</p>
             </div>
             <button
@@ -161,7 +161,7 @@ export default function ChatWidget() {
                           onClick={() => setOpen(false)}
                           className="flex items-center gap-2 rounded-xl border border-[var(--line)] bg-white px-3 py-2 text-[12px] transition hover:border-[var(--cobalt)]"
                         >
-                          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#E8EDFF] text-[var(--cobalt)]">
+                          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[var(--cobalt-soft)] text-[var(--cobalt)]">
                             🎓
                           </span>
                           <span className="min-w-0 flex-1">
@@ -186,7 +186,7 @@ export default function ChatWidget() {
                         <button
                           key={s}
                           onClick={() => send(s)}
-                          className="rounded-full border border-[var(--cobalt)]/25 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[var(--cobalt)] transition hover:bg-[#E8EDFF]"
+                          className="rounded-full border border-[var(--cobalt)]/25 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[var(--cobalt)] transition hover:bg-[var(--cobalt-soft)]"
                         >
                           {s}
                         </button>
