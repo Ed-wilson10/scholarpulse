@@ -8,8 +8,7 @@ import AskPulseButton from "@/components/AskPulseButton";
 
 export const dynamic = "force-dynamic";
 
-const FALLBACK =
-  "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1600&q=85";
+const FALLBACK = "/hero/students-group.jpg";
 
 export default async function OpportunityDetailPage({
   params,
@@ -38,9 +37,13 @@ export default async function OpportunityDetailPage({
         <span className="line-clamp-1 text-[var(--ink)]">{op.title}</span>
       </nav>
 
-      <div className="relative mt-5 h-[220px] overflow-hidden rounded-3xl bg-[#E8EDFF] sm:h-[300px]">
+      <div className="relative mt-5 h-[220px] overflow-hidden rounded-3xl bg-[var(--cobalt-soft)] sm:h-[300px]">
         <Image
-          src={op.image_url || FALLBACK}
+          src={
+            op.image_url && !op.image_url.includes("images.unsplash.com")
+              ? op.image_url
+              : FALLBACK
+          }
           alt={op.title}
           fill
           priority
@@ -48,12 +51,12 @@ export default async function OpportunityDetailPage({
           sizes="(max-width: 1180px) 100vw, 1180px"
           className="object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0b1220]/75 via-[#0b1220]/10 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[var(--ink)]/75 via-[var(--ink)]/10 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
           <div className="flex flex-wrap items-center gap-2">
             <span className="pill bg-white text-[var(--ink)]">{KIND_LABEL[op.kind] || op.kind}</span>
-            <span className="pill bg-[var(--amber)] text-[#0b1220]">{op.study_level}</span>
-            {op.verified && <span className="pill bg-[var(--mint)] text-[#0b1220]">✓ Source checked</span>}
+            <span className="pill bg-[var(--amber)] text-[var(--ink)]">{op.study_level}</span>
+            {op.verified && <span className="pill bg-[var(--mint)] text-[var(--ink)]">✓ Source checked</span>}
           </div>
           <p className="mt-3 text-[11.5px] font-black uppercase tracking-[0.16em] text-white/65">
             {op.provider}
@@ -107,7 +110,7 @@ export default async function OpportunityDetailPage({
           <section className="card mt-4 p-6">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-[19px] font-black">Documents checklist</h2>
-              <span className="pill bg-[#E8EDFF] text-[var(--cobalt)]">{documents.length} items</span>
+              <span className="pill bg-[var(--cobalt-soft)] text-[var(--cobalt)]">{documents.length} items</span>
             </div>
             {documents.length === 0 ? (
               <p className="mt-3 text-[14px] text-[var(--ink-soft)]">
@@ -167,10 +170,10 @@ export default async function OpportunityDetailPage({
             <span
               className={`pill mt-2 ${
                 dl.tone === "urgent"
-                  ? "bg-[#FFE9E3] text-[#C2410C]"
+                  ? "bg-[var(--coral-soft)] text-[var(--coral-deep)]"
                   : dl.tone === "closed"
-                    ? "bg-[#F1F2F6] text-[#6B7280]"
-                    : "bg-[#E3FBF3] text-[#059669]"
+                    ? "bg-[var(--neutral-soft)] text-[var(--neutral)]"
+                    : "bg-[var(--mint-soft)] text-[var(--mint-deep)]"
               }`}
             >
               {dl.text}

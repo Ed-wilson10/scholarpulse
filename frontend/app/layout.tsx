@@ -8,13 +8,12 @@ import ChatWidget from "@/components/ChatWidget";
 export const metadata: Metadata = {
   title: "ScholarPulse — Scholarships & opportunities for Ghanaian students",
   description:
-    "Find scholarships, exchange programs, tech training and graduate opportunities for university students in Ghana. Levels 100 to 400, all in one place.",
+    "Find and organise scholarships for university students in Ghana. Levels 100 to 400, all in one place.",
   keywords: [
     "scholarships Ghana",
     "masters scholarship",
-    "exchange program",
-    "AWS re/Start",
-    "AmaliTech",
+    "fully funded scholarship",
+    "Ghana student funding",
     "student opportunities",
   ],
 };

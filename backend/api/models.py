@@ -128,6 +128,32 @@ class ChatLog(models.Model):
         ordering = ["-created_at"]
 
 
+class DocumentUpload(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="document_uploads")
+    document_type = models.CharField(max_length=20, default="cv")
+    file = models.FileField(upload_to="documents/%Y/%m/")
+    original_filename = models.CharField(max_length=255)
+    file_size = models.PositiveIntegerField(default=0)
+    validation_status = models.CharField(max_length=20, default="valid")
+    validation_message = models.CharField(max_length=240, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class AdminActivity(models.Model):
+    actor = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name="admin_activities")
+    action = models.CharField(max_length=20)
+    object_type = models.CharField(max_length=40)
+    object_repr = models.CharField(max_length=240)
+    details = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
 class NewsletterSubscriber(models.Model):
     email = models.EmailField(unique=True)
     created_at = models.DateTimeField(auto_now_add=True)

@@ -34,10 +34,10 @@ export default async function LoginPage({
       </div>
 
       <div className="relative hidden overflow-hidden rounded-[32px] bg-[var(--ink)] p-9 text-white lg:block">
-        <div className="hero-blob right-[-80px] top-[-60px] h-[260px] w-[260px] bg-[#2350FF]" />
-        <div className="hero-blob bottom-[-100px] left-[-40px] h-[240px] w-[240px] bg-[#FF5A3C]/70" />
+        <div className="hero-blob right-[-80px] top-[-60px] h-[260px] w-[260px] bg-[var(--cobalt)]" />
+        <div className="hero-blob bottom-[-100px] left-[-40px] h-[240px] w-[240px] bg-[var(--coral)]/70" />
         <div className="relative">
-          <span className="pill bg-[var(--amber)] text-[#0b1220]">Free forever</span>
+          <span className="pill bg-[var(--amber)] text-[var(--ink)]">Free forever</span>
           <h2 className="mt-5 text-[30px] font-black leading-[1.08]">
             One account. Every deadline in one place.
           </h2>
@@ -49,7 +49,7 @@ export default async function LoginPage({
               "Get a short email before things close",
             ].map((item) => (
               <li key={item} className="flex items-start gap-3">
-                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--mint)] text-[10px] font-black text-[#0b1220]">
+                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--mint)] text-[10px] font-black text-[var(--ink)]">
                   ✓
                 </span>
                 {item}

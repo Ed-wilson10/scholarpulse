@@ -1,7 +1,16 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
 
-from .models import Category, ChatLog, NewsletterSubscriber, Opportunity, Profile
+from .document_validation import validate_cv
+from .models import (
+    AdminActivity,
+    Category,
+    ChatLog,
+    DocumentUpload,
+    NewsletterSubscriber,
+    Opportunity,
+    Profile,
+)
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -109,6 +118,46 @@ class ChatLogSerializer(serializers.ModelSerializer):
     class Meta:
         model = ChatLog
         fields = ["id", "message", "answer", "intent", "created_at"]
+
+
+class DocumentUploadSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = DocumentUpload
+        fields = [
+            "id", "document_type", "file", "original_filename", "file_size",
+            "validation_status", "validation_message", "created_at",
+        ]
+        read_only_fields = [
+            "id", "original_filename", "file_size", "validation_status",
+            "validation_message", "created_at",
+        ]
+
+    def validate_file(self, value):
+        result = validate_cv(value)
+        if not result["valid"]:
+            raise serializers.ValidationError(result["message"])
+        value.seek(0)
+        return value
+
+    def create(self, validated_data):
+        uploaded = validated_data["file"]
+        validated_data.update(
+            {
+                "original_filename": uploaded.name,
+                "file_size": uploaded.size,
+                "validation_status": "valid",
+                "validation_message": "CV content looks valid.",
+            }
+        )
+        return super().create(validated_data)
+
+
+class AdminActivitySerializer(serializers.ModelSerializer):
+    actor = serializers.CharField(source="actor.email", read_only=True)
+
+    class Meta:
+        model = AdminActivity
+        fields = ["id", "actor", "action", "object_type", "object_repr", "details", "created_at"]
 
 
 class ChatRequestSerializer(serializers.Serializer):

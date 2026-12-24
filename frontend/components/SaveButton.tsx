@@ -41,7 +41,7 @@ export default function SaveButton({ slug }: { slug: string }) {
     <button
       onClick={toggle}
       disabled={busy || !ready}
-      className={`btn w-full ${saved ? "bg-[#E3FBF3] text-[#059669]" : "btn-ghost"}`}
+      className={`btn w-full ${saved ? "bg-[var(--mint-soft)] text-[var(--mint-deep)]" : "btn-ghost"}`}
     >
       {busy ? "Saving…" : saved ? "★ Saved to my dashboard" : "☆ Save for later"}
     </button>

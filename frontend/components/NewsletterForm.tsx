@@ -37,7 +37,7 @@ export default function NewsletterForm() {
         <button
           type="submit"
           disabled={state === "loading"}
-          className="rounded-full bg-[var(--amber)] px-4 py-2.5 text-[12.5px] font-black text-[#0b1220] transition hover:brightness-105 disabled:opacity-60"
+          className="rounded-full bg-[var(--amber)] px-4 py-2.5 text-[12.5px] font-black text-[var(--ink)] transition hover:brightness-105 disabled:opacity-60"
         >
           {state === "loading" ? "..." : "Join"}
         </button>

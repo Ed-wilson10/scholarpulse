@@ -1,6 +1,14 @@
 from django.contrib import admin
 
-from .models import Category, ChatLog, NewsletterSubscriber, Opportunity, Profile
+from .models import (
+    AdminActivity,
+    Category,
+    ChatLog,
+    DocumentUpload,
+    NewsletterSubscriber,
+    Opportunity,
+    Profile,
+)
 
 
 @admin.register(Category)
@@ -31,3 +39,15 @@ class ChatLogAdmin(admin.ModelAdmin):
 @admin.register(NewsletterSubscriber)
 class NewsletterAdmin(admin.ModelAdmin):
     list_display = ("email", "created_at")
+
+
+@admin.register(DocumentUpload)
+class DocumentUploadAdmin(admin.ModelAdmin):
+    list_display = ("original_filename", "user", "validation_status", "created_at")
+    list_filter = ("validation_status", "document_type")
+
+
+@admin.register(AdminActivity)
+class AdminActivityAdmin(admin.ModelAdmin):
+    list_display = ("action", "object_type", "object_repr", "actor", "created_at")
+    list_filter = ("action", "object_type")

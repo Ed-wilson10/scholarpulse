@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "All opportunities — ScholarPulse",
   description:
-    "Filter scholarships, exchange programs, tech training, internships and graduate roles for Ghanaian university students.",
+    "Filter verified scholarships for Ghanaian university students.",
 };
 
 export default async function OpportunitiesPage({
@@ -32,16 +32,16 @@ export default async function OpportunitiesPage({
             Find your next move.
           </h1>
           <p className="mt-3 max-w-2xl text-[14.5px] leading-relaxed text-[var(--ink-soft)]">
-            Scholarships, exchanges, free tech training, internships and graduate schemes — all in one
-            grid. Filter by your level so you only see what you can actually apply for.
+            Scholarship opportunities in one focused grid. Filter by study level, funding and your
+            university level so you only see what you can apply for.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="pill bg-white text-[var(--ink-soft)] shadow-sm">
-            {opportunities.length} live listings
+            {opportunities.length} scholarship listings
           </span>
-          <span className="pill bg-[#E3FBF3] text-[#059669]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" />
+          <span className="pill bg-[var(--mint-soft)] text-[var(--mint-deep)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--mint-deep)]" />
             Updated regularly
           </span>
         </div>
@@ -56,11 +56,11 @@ export default async function OpportunitiesPage({
         />
       </div>
 
-      <div className="card mt-14 flex flex-col items-start justify-between gap-5 bg-[#E8EDFF] p-7 sm:flex-row sm:items-center">
+      <div className="card mt-14 flex flex-col items-start justify-between gap-5 bg-[var(--cobalt-soft)] p-7 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-[20px] font-black">Not sure where you fit?</h2>
           <p className="mt-1 max-w-lg text-[13.5px] text-[var(--ink-soft)]">
-            Open the Pulse assistant and describe your level, course or the country you want to study
+            Open the Pulse guide and describe your level, course or the country you want to study
             in. It will point you to the closest matches.
           </p>
         </div>

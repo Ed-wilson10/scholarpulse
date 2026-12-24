@@ -3,13 +3,13 @@ import NewsletterForm from "./NewsletterForm";
 
 export default function Footer() {
   return (
-    <footer className="mt-24 border-t border-[var(--line)] bg-[#0b1220] text-white">
+    <footer className="mt-24 border-t border-[var(--line)] bg-[var(--ink)] text-white">
       <div className="container-x grid gap-12 py-16 md:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
         <div>
           <div className="flex items-center gap-2.5">
             <span className="relative grid h-10 w-10 place-items-center rounded-2xl bg-white text-[var(--cobalt)]">
               <span className="text-lg font-black">S</span>
-              <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-[#0b1220] bg-[var(--coral)]" />
+              <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-[var(--ink)] bg-[var(--coral)]" />
             </span>
             <span className="text-[19px] font-black">
               Scholar<span className="text-[var(--amber)]">Pulse</span>

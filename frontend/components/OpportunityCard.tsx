@@ -12,12 +12,12 @@ export const KIND_LABEL: Record<string, string> = {
 };
 
 export const KIND_COLOR: Record<string, { bg: string; text: string }> = {
-  scholarship: { bg: "#E8EDFF", text: "#2350FF" },
-  exchange: { bg: "#E3FBF3", text: "#059669" },
-  tech: { bg: "#F0E8FF", text: "#6D28D9" },
-  linkedin: { bg: "#FFF4DC", text: "#B45309" },
-  internship: { bg: "#E4F6FF", text: "#0369A1" },
-  graduate: { bg: "#FFE9E3", text: "#C2410C" },
+  scholarship: { bg: "var(--cobalt-soft)", text: "var(--cobalt)" },
+  exchange: { bg: "var(--mint-soft)", text: "var(--mint-deep)" },
+  tech: { bg: "var(--cobalt-soft)", text: "var(--cobalt-deep)" },
+  linkedin: { bg: "var(--amber-soft)", text: "var(--amber-deep)" },
+  internship: { bg: "var(--mint-soft)", text: "var(--mint-deep)" },
+  graduate: { bg: "var(--coral-soft)", text: "var(--coral-deep)" },
 };
 
 export function deadlineLabel(op: Opportunity) {
@@ -35,36 +35,39 @@ export function deadlineLabel(op: Opportunity) {
   return { text: date, tone: "normal" as const };
 }
 
-const FALLBACK =
-  "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80";
+const FALLBACK = "/hero/students-group.jpg";
 
 export default function OpportunityCard({ op, compact = false }: { op: Opportunity; compact?: boolean }) {
   const kind = KIND_COLOR[op.kind] || KIND_COLOR.scholarship;
   const dl = deadlineLabel(op);
   const dlClass =
     dl.tone === "urgent"
-      ? "bg-[#FFE9E3] text-[#C2410C]"
+      ? "bg-[var(--coral-soft)] text-[var(--coral-deep)]"
       : dl.tone === "soon"
-        ? "bg-[#FFF4DC] text-[#B45309]"
+        ? "bg-[var(--amber-soft)] text-[var(--amber-deep)]"
         : dl.tone === "closed"
-          ? "bg-[#F1F2F6] text-[#6B7280]"
-          : "bg-[#E3FBF3] text-[#059669]";
+          ? "bg-[var(--neutral-soft)] text-[var(--neutral)]"
+          : "bg-[var(--mint-soft)] text-[var(--mint-deep)]";
 
   return (
     <Link
       href={`/opportunities/${op.slug}`}
       className="card group flex h-full flex-col overflow-hidden transition duration-200 hover:-translate-y-1 hover:shadow-[0_26px_60px_rgba(11,18,32,0.13)]"
     >
-      <div className={`relative overflow-hidden ${compact ? "h-36" : "h-44"} bg-[#E8EDFF]`}>
+      <div className={`relative overflow-hidden ${compact ? "h-36" : "h-44"} bg-[var(--cobalt-soft)]`}>
         <Image
-          src={op.image_url || FALLBACK}
+          src={
+            op.image_url && !op.image_url.includes("images.unsplash.com")
+              ? op.image_url
+              : FALLBACK
+          }
           alt={op.title}
           fill
           unoptimized
           sizes="(max-width: 768px) 100vw, 33vw"
           className="object-cover transition duration-500 group-hover:scale-[1.04]"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0b1220]/45 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[var(--ink)]/45 via-transparent to-transparent" />
         <span
           className="pill absolute left-3 top-3 shadow-sm"
           style={{ background: kind.bg, color: kind.text }}
@@ -72,7 +75,7 @@ export default function OpportunityCard({ op, compact = false }: { op: Opportuni
           {KIND_LABEL[op.kind] || op.kind}
         </span>
         {op.featured && (
-          <span className="pill absolute right-3 top-3 bg-[var(--amber)] text-[#0b1220] shadow-sm">
+          <span className="pill absolute right-3 top-3 bg-[var(--amber)] text-[var(--ink)] shadow-sm">
             ★ Featured
           </span>
         )}

@@ -2,15 +2,24 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { API_URL, fetchMe, fetchOpportunities, getToken } from "@/lib/api";
+import {
+  API_URL,
+  fetchMe,
+  fetchOpportunities,
+  getToken,
+  uploadCv,
+} from "@/lib/api";
 import OpportunityCard from "@/components/OpportunityCard";
-import type { Opportunity, User } from "@/lib/types";
+import type { DocumentUploadResult, Opportunity, User } from "@/lib/types";
 
 export default function DashboardPage() {
   const [user, setUser] = useState<User | null>(null);
   const [ops, setOps] = useState<Opportunity[]>([]);
   const [loading, setLoading] = useState(true);
   const [loggedOut, setLoggedOut] = useState(false);
+  const [uploadingCv, setUploadingCv] = useState(false);
+  const [cvResult, setCvResult] = useState<DocumentUploadResult | null>(null);
+  const [cvError, setCvError] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -59,6 +68,19 @@ export default function DashboardPage() {
         .slice(0, 5),
     [ops]
   );
+
+  async function checkCv(file: File) {
+    setUploadingCv(true);
+    setCvError("");
+    setCvResult(null);
+    try {
+      setCvResult(await uploadCv(file));
+    } catch (error) {
+      setCvError(error instanceof Error ? error.message : "The CV could not be validated.");
+    } finally {
+      setUploadingCv(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -118,9 +140,9 @@ export default function DashboardPage() {
 
       <div className="mt-7 grid gap-4 sm:grid-cols-3">
         {[
-          { label: "Saved opportunities", value: saved.length, icon: "★", tint: "#E8EDFF", color: "#2350FF" },
-          { label: "Open for your level", value: recommended.length + saved.length, icon: "🎓", tint: "#E3FBF3", color: "#059669" },
-          { label: "Closing in 14 days", value: soonCount, icon: "⏰", tint: "#FFE9E3", color: "#C2410C" },
+          { label: "Saved opportunities", value: saved.length, icon: "★", tint: "var(--cobalt-soft)", color: "var(--cobalt)" },
+          { label: "Open for your level", value: recommended.length + saved.length, icon: "🎓", tint: "var(--mint-soft)", color: "var(--mint-deep)" },
+          { label: "Closing in 14 days", value: soonCount, icon: "⏰", tint: "var(--coral-soft)", color: "var(--coral-deep)" },
         ].map((s) => (
           <div key={s.label} className="card flex items-center gap-4 p-5">
             <span
@@ -179,7 +201,7 @@ export default function DashboardPage() {
           <div className="card p-5">
             <div className="flex items-center justify-between">
               <h2 className="text-[17px] font-black">Deadline watchlist</h2>
-              <span className="pill bg-[#FFE9E3] text-[#C2410C]">21 days</span>
+              <span className="pill bg-[var(--coral-soft)] text-[var(--coral-deep)]">21 days</span>
             </div>
             {closing.length === 0 ? (
               <p className="mt-4 text-[13px] text-[var(--ink-soft)]">
@@ -229,6 +251,43 @@ export default function DashboardPage() {
                 </dd>
               </div>
             </dl>
+          </div>
+
+          <div className="card mt-4 p-5">
+            <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[var(--cobalt)]">
+              Document checker
+            </p>
+            <h2 className="mt-2 text-[17px] font-black">Check your CV before applying</h2>
+            <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--ink-soft)]">
+              Upload a PDF, DOCX or TXT file. We check that it is readable and contains CV sections.
+              Files are limited to 5 MB.
+            </p>
+            <label className="mt-4 block">
+              <span className="label">CV file</span>
+              <input
+                type="file"
+                accept=".pdf,.docx,.txt"
+                disabled={uploadingCv}
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  if (file) checkCv(file);
+                }}
+                className="field !p-2.5 text-[12px]"
+              />
+            </label>
+            {uploadingCv && (
+              <p className="mt-3 text-[12px] font-semibold text-[var(--cobalt)]">Checking your CV…</p>
+            )}
+            {cvError && (
+              <p className="mt-3 rounded-xl bg-[var(--coral-soft)] px-3 py-2.5 text-[12px] font-semibold text-[var(--coral-deep)]">
+                {cvError}
+              </p>
+            )}
+            {cvResult && (
+              <p className="mt-3 rounded-xl bg-[var(--mint-soft)] px-3 py-2.5 text-[12px] font-semibold text-[var(--mint-deep)]">
+                ✓ {cvResult.validation_message} {cvResult.original_filename}
+              </p>
+            )}
           </div>
 
           <div className="card mt-4 bg-[var(--ink)] p-5 text-white">
