@@ -3,8 +3,34 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
+import {
+  ArrowRight,
+  BadgeCheck,
+  BarChart3,
+  CalendarClock,
+  CheckCircle2,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  Loader2,
+  Lock,
+  MessageSquare,
+  Pencil,
+  Plus,
+  RefreshCw,
+  ShieldOff,
+  Star,
+  Trash2,
+  Users,
+  X,
+} from "lucide-react";
 import { authFetch, fetchMe } from "@/lib/api";
 import type { User } from "@/lib/types";
+import Badge from "@/components/ui/Badge";
+import EmptyState from "@/components/ui/EmptyState";
+import FormError from "@/components/ui/FormError";
+import StatTile from "@/components/ui/StatTile";
 
 type AdminOpp = {
   id: number;
@@ -321,7 +347,7 @@ export default function AdminPortalPage() {
   if (checking) {
     return (
       <div className="container-x py-20">
-        <div className="mx-auto h-40 max-w-lg animate-pulse rounded-3xl bg-black/5" />
+        <div className="mx-auto h-40 max-w-lg motion-safe:animate-pulse rounded-3xl bg-black/5" />
       </div>
     );
   }
@@ -329,14 +355,18 @@ export default function AdminPortalPage() {
   if (!me) {
     return (
       <div className="container-x py-20">
-        <div className="card mx-auto max-w-md p-10 text-center">
-          <p className="text-4xl">🔐</p>
-          <h1 className="mt-4 text-2xl font-black">Staff log in required</h1>
-          <p className="mt-2 text-[13.5px] text-[var(--ink-soft)]">
-            The admin portal is only available to team accounts with staff access.
-          </p>
-          <Link href="/login?next=/admin" className="btn btn-primary mt-6">Log in</Link>
-        </div>
+        <EmptyState
+          icon={Lock}
+          title="Staff log in required"
+          className="mx-auto max-w-md"
+          action={
+            <Link href="/login?next=/admin" className="btn btn-primary">
+              Log in
+            </Link>
+          }
+        >
+          The admin portal is only available to team accounts with staff access.
+        </EmptyState>
       </div>
     );
   }
@@ -344,106 +374,119 @@ export default function AdminPortalPage() {
   if (!me.is_staff) {
     return (
       <div className="container-x py-20">
-        <div className="card mx-auto max-w-md p-10 text-center">
-          <p className="text-4xl">🚫</p>
-          <h1 className="mt-4 text-2xl font-black">This account is not staff</h1>
-          <p className="mt-2 text-[13.5px] text-[var(--ink-soft)]">
-            Ask a team lead to grant your account admin rights in the Django admin, or use the seeded
-            demo admin account.
-          </p>
-          <Link href="/dashboard" className="btn btn-ghost mt-6">Back to my dashboard</Link>
-        </div>
+        <EmptyState
+          icon={ShieldOff}
+          title="This account is not staff"
+          className="mx-auto max-w-md"
+          action={
+            <Link href="/dashboard" className="btn btn-ghost">
+              Back to my dashboard
+            </Link>
+          }
+        >
+          Ask a team lead to grant your account admin rights in the Django admin, or use the seeded demo
+          admin account.
+        </EmptyState>
       </div>
     );
   }
 
   const tabs = [
-    { id: "overview", label: "Overview", icon: "📊" },
-    { id: "listings", label: `Opportunities (${opps.length})`, icon: "🎓" },
-    { id: "users", label: `New accounts (${users.length})`, icon: "👥" },
-    { id: "chats", label: "Chatbot logs", icon: "💬" },
+    { id: "overview", label: "Overview", icon: BarChart3, count: null },
+    { id: "listings", label: "Opportunities", icon: GraduationCap, count: opps.length },
+    { id: "users", label: "Accounts", icon: Users, count: users.length },
+    { id: "chats", label: "Chatbot logs", icon: MessageSquare, count: null },
   ] as const;
 
   return (
     <div className="container-x py-9">
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
-          <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[var(--coral)]">
-            Team only · admin portal
-          </p>
-          <h1 className="mt-2 text-[34px] font-black leading-tight sm:text-[42px]">
-            ScholarPulse control room
+          <p className="eyebrow">Admin portal</p>
+          <h1 className="mt-2 text-[32px] font-bold leading-tight tracking-[-0.02em] sm:text-[38px]">
+            Control room
           </h1>
-          <p className="mt-2 text-[13.5px] text-[var(--ink-soft)]">
+          <p className="mt-2 text-[15px] text-[var(--ink-soft)]">
             Manage listings, watch new sign-ups, and see what students ask the assistant.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button onClick={loadAll} disabled={loading} className="btn btn-ghost">
-            {loading ? "Refreshing…" : "↻ Refresh data"}
+            <RefreshCw size={16} className={loading ? "motion-safe:animate-spin" : ""} aria-hidden="true" />
+            {loading ? "Refreshing…" : "Refresh"}
           </button>
-          <button onClick={openNew} className="btn btn-primary">+ New opportunity</button>
+          <button onClick={openNew} className="btn btn-primary">
+            <Plus size={16} aria-hidden="true" />
+            New opportunity
+          </button>
         </div>
       </div>
 
       {error && (
-        <p className="mt-5 rounded-2xl bg-[#FFE9E3] px-5 py-3.5 text-[13px] font-semibold text-[#C2410C]">
-          {error}
-        </p>
+        <div className="mt-5">
+          <FormError message={error} />
+        </div>
       )}
 
-      <div className="mt-7 flex flex-wrap gap-1.5 rounded-2xl border border-[var(--line)] bg-white p-1.5">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            className={`rounded-xl px-4 py-2.5 text-[12.5px] font-bold transition ${
-              tab === t.id ? "bg-[var(--ink)] text-white" : "text-[var(--ink-soft)] hover:bg-[var(--cream)]"
-            }`}
-          >
-            <span className="mr-1.5">{t.icon}</span>
-            {t.label}
-          </button>
-        ))}
+      <div
+        role="tablist"
+        aria-label="Admin sections"
+        className="mt-7 flex gap-1 overflow-x-auto border-b border-[var(--line)]"
+      >
+        {tabs.map((t) => {
+          const Icon = t.icon;
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(t.id)}
+              className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-3 text-[14px] font-semibold transition ${
+                active
+                  ? "border-[var(--cobalt)] text-[var(--ink)]"
+                  : "border-transparent text-[var(--ink-soft)] hover:text-[var(--ink)]"
+              }`}
+            >
+              <Icon size={16} aria-hidden="true" />
+              {t.label}
+              {t.count !== null && (
+                <span className={`badge !px-1.5 !py-0.5 !text-[12px] ${active ? "badge-accent" : "badge-neutral"}`}>
+                  {t.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* ---------------- OVERVIEW ---------------- */}
       {tab === "overview" && (
         <div className="mt-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { label: "Total opportunities", value: stats?.opportunities ?? opps.length, tint: "#E8EDFF", color: "#2350FF", icon: "🎓" },
-              { label: "Active listings", value: stats?.active ?? opps.filter((o) => o.is_active).length, tint: "#E3FBF3", color: "#059669", icon: "✅" },
-              { label: "Closing in 30 days", value: stats?.closing_soon ?? 0, tint: "#FFE9E3", color: "#C2410C", icon: "⏰" },
-              { label: "Registered students", value: stats?.users ?? users.length, tint: "#FFF4DC", color: "#B45309", icon: "👥" },
-            ].map((s) => (
-              <div key={s.label} className="card p-5">
-                <div className="flex items-center justify-between">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl text-lg" style={{ background: s.tint, color: s.color }}>
-                    {s.icon}
-                  </span>
-                  <span className="text-[10px] font-black uppercase tracking-[0.1em] text-[var(--ink-soft)]/60">
-                    live
-                  </span>
-                </div>
-                <p className="mt-4 text-[30px] font-black leading-none">{s.value}</p>
-                <p className="mt-1.5 text-[12px] font-semibold text-[var(--ink-soft)]">{s.label}</p>
-              </div>
-            ))}
+            <StatTile icon={GraduationCap} label="Total opportunities" value={stats?.opportunities ?? opps.length} />
+            <StatTile
+              icon={CheckCircle2}
+              label="Active listings"
+              value={stats?.active ?? opps.filter((o) => o.is_active).length}
+              tone="success"
+            />
+            <StatTile icon={CalendarClock} label="Closing in 30 days" value={stats?.closing_soon ?? 0} tone="warning" />
+            <StatTile icon={Users} label="Registered students" value={stats?.users ?? users.length} tone="neutral" />
           </div>
 
           <div className="mt-5 grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
             <div className="card p-6">
-              <h2 className="text-[17px] font-black">Listings by type</h2>
+              <h2 className="text-[18px] font-bold">Listings by type</h2>
               <div className="mt-5 space-y-3">
                 {Object.keys(kindCounts).length === 0 && (
-                  <p className="text-[13px] text-[var(--ink-soft)]">No listings yet.</p>
+                  <p className="text-[15px] text-[var(--ink-soft)]">No listings yet.</p>
                 )}
                 {Object.entries(kindCounts).map(([kind, count]) => {
                   const pct = Math.round((count / Math.max(opps.length, 1)) * 100);
                   return (
                     <div key={kind}>
-                      <div className="flex items-center justify-between text-[12px] font-bold capitalize">
+                      <div className="flex items-center justify-between text-[14px] font-bold capitalize">
                         <span>{kind === "tech" ? "Tech training" : kind}</span>
                         <span className="text-[var(--ink-soft)]">{count}</span>
                       </div>
@@ -460,23 +503,23 @@ export default function AdminPortalPage() {
             </div>
 
             <div className="card p-6">
-              <h2 className="text-[17px] font-black">Engagement</h2>
-              <dl className="mt-4 space-y-3 text-[13px]">
+              <h2 className="text-[18px] font-bold">Engagement</h2>
+              <dl className="mt-4 space-y-3 text-[15px]">
                 <div className="flex items-center justify-between">
                   <dt className="text-[var(--ink-soft)]">Newsletter subscribers</dt>
-                  <dd className="font-black">{stats?.subscribers ?? 0}</dd>
+                  <dd className="font-bold">{stats?.subscribers ?? 0}</dd>
                 </div>
                 <div className="flex items-center justify-between">
                   <dt className="text-[var(--ink-soft)]">New accounts (7 days)</dt>
-                  <dd className="font-black">{stats?.new_users_7d ?? 0}</dd>
+                  <dd className="font-bold">{stats?.new_users_7d ?? 0}</dd>
                 </div>
                 <div className="flex items-center justify-between">
                   <dt className="text-[var(--ink-soft)]">Chatbot messages</dt>
-                  <dd className="font-black">{stats?.chats ?? chats.length}</dd>
+                  <dd className="font-bold">{stats?.chats ?? chats.length}</dd>
                 </div>
                 <div className="flex items-center justify-between">
                   <dt className="text-[var(--ink-soft)]">Total page views (listings)</dt>
-                  <dd className="font-black">{opps.reduce((sum, o) => sum + o.views, 0)}</dd>
+                  <dd className="font-bold">{opps.reduce((sum, o) => sum + o.views, 0)}</dd>
                 </div>
               </dl>
             </div>
@@ -484,22 +527,23 @@ export default function AdminPortalPage() {
 
           <div className="card mt-5 p-6">
             <div className="flex items-center justify-between">
-              <h2 className="text-[17px] font-black">Latest sign-ups</h2>
-              <button onClick={() => setTab("users")} className="text-[12px] font-bold text-[var(--cobalt)] hover:underline">
-                View all →
+              <h2 className="text-[18px] font-bold">Latest sign-ups</h2>
+              <button onClick={() => setTab("users")} className="btn btn-quiet btn-sm">
+                View all
+                <ArrowRight size={15} aria-hidden="true" />
               </button>
             </div>
             {users.length === 0 ? (
-              <p className="mt-3 text-[13px] text-[var(--ink-soft)]">No student accounts yet.</p>
+              <p className="mt-3 text-[15px] text-[var(--ink-soft)]">No student accounts yet.</p>
             ) : (
               <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[560px] text-left text-[12.5px]">
+                <table className="w-full min-w-[560px] text-left text-[14px]">
                   <thead>
-                    <tr className="border-b border-[var(--line)] text-[10.5px] uppercase tracking-[0.1em] text-[var(--ink-soft)]">
-                      <th className="pb-2 font-black">Student</th>
-                      <th className="pb-2 font-black">University</th>
-                      <th className="pb-2 font-black">Level</th>
-                      <th className="pb-2 font-black">Joined</th>
+                    <tr className="border-b border-[var(--line)] text-[12px] uppercase tracking-[0.1em] text-[var(--ink-soft)]">
+                      <th className="pb-2 font-bold">Student</th>
+                      <th className="pb-2 font-bold">University</th>
+                      <th className="pb-2 font-bold">Level</th>
+                      <th className="pb-2 font-bold">Joined</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -507,7 +551,7 @@ export default function AdminPortalPage() {
                       <tr key={u.id} className="border-b border-[var(--line)]/60 last:border-0">
                         <td className="py-2.5">
                           <span className="block font-bold">{u.first_name} {u.last_name}</span>
-                          <span className="block text-[11px] text-[var(--ink-soft)]">{u.email}</span>
+                          <span className="block text-[13px] text-[var(--ink-soft)]">{u.email}</span>
                         </td>
                         <td className="py-2.5">{u.profile?.university || "—"}</td>
                         <td className="py-2.5">{u.profile?.level || "—"}</td>
@@ -527,21 +571,21 @@ export default function AdminPortalPage() {
         <div className="mt-6">
           <div className="card overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] px-5 py-4">
-              <h2 className="text-[16px] font-black">All opportunities</h2>
-              <p className="text-[11.5px] text-[var(--ink-soft)]">
+              <h2 className="text-[17px] font-bold">All opportunities</h2>
+              <p className="text-[13px] text-[var(--ink-soft)]">
                 Click a status chip to toggle it. Slug is generated from the title.
               </p>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[920px] text-left text-[12.5px]">
+              <table className="w-full min-w-[920px] text-left text-[14px]">
                 <thead>
-                  <tr className="bg-[var(--cream)] text-[10.5px] uppercase tracking-[0.1em] text-[var(--ink-soft)]">
-                    <th className="px-5 py-3 font-black">Opportunity</th>
-                    <th className="px-3 py-3 font-black">Type</th>
-                    <th className="px-3 py-3 font-black">Deadline</th>
-                    <th className="px-3 py-3 font-black">Views</th>
-                    <th className="px-3 py-3 font-black">Status</th>
-                    <th className="px-5 py-3 text-right font-black">Actions</th>
+                  <tr className="bg-[var(--cream)] text-[12px] uppercase tracking-[0.1em] text-[var(--ink-soft)]">
+                    <th className="px-5 py-3 font-bold">Opportunity</th>
+                    <th className="px-3 py-3 font-bold">Type</th>
+                    <th className="px-3 py-3 font-bold">Deadline</th>
+                    <th className="px-3 py-3 font-bold">Views</th>
+                    <th className="px-3 py-3 font-bold">Status</th>
+                    <th className="px-5 py-3 text-right font-bold">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -549,7 +593,7 @@ export default function AdminPortalPage() {
                     <tr key={op.id} className="border-t border-[var(--line)]/70 align-top">
                       <td className="max-w-[320px] px-5 py-3.5">
                         <span className="block font-bold leading-snug">{op.title}</span>
-                        <span className="mt-0.5 block text-[11px] text-[var(--ink-soft)]">
+                        <span className="mt-0.5 block text-[13px] text-[var(--ink-soft)]">
                           {op.provider} · {op.study_level}
                         </span>
                       </td>
@@ -560,51 +604,60 @@ export default function AdminPortalPage() {
                         <div className="flex flex-wrap gap-1">
                           <button
                             onClick={() => toggleField(op, "is_active")}
-                            className={`rounded-full px-2 py-1 text-[10px] font-black ${
-                              op.is_active ? "bg-[#E3FBF3] text-[#059669]" : "bg-[#F1F2F6] text-[#6B7280]"
-                            }`}
+                            aria-pressed={op.is_active}
+                            title="Toggle visibility"
+                            className={`badge transition hover:brightness-95 ${op.is_active ? "badge-success" : "badge-neutral"}`}
                           >
+                            {op.is_active ? <Eye size={13} aria-hidden="true" /> : <EyeOff size={13} aria-hidden="true" />}
                             {op.is_active ? "Active" : "Hidden"}
                           </button>
                           <button
                             onClick={() => toggleField(op, "featured")}
-                            className={`rounded-full px-2 py-1 text-[10px] font-black ${
-                              op.featured ? "bg-[#FFF4DC] text-[#B45309]" : "bg-[#F1F2F6] text-[#6B7280]"
-                            }`}
+                            aria-pressed={op.featured}
+                            title="Toggle featured"
+                            className={`badge transition hover:brightness-95 ${op.featured ? "badge-warning" : "badge-neutral"}`}
                           >
-                            ★ Featured
+                            <Star size={13} fill={op.featured ? "currentColor" : "none"} aria-hidden="true" />
+                            Featured
                           </button>
                           <button
                             onClick={() => toggleField(op, "verified")}
-                            className={`rounded-full px-2 py-1 text-[10px] font-black ${
-                              op.verified ? "bg-[#E8EDFF] text-[#2350FF]" : "bg-[#F1F2F6] text-[#6B7280]"
-                            }`}
+                            aria-pressed={op.verified}
+                            title="Toggle verified"
+                            className={`badge transition hover:brightness-95 ${op.verified ? "badge-accent" : "badge-neutral"}`}
                           >
-                            ✓ Verified
+                            <BadgeCheck size={13} aria-hidden="true" />
+                            Verified
                           </button>
                         </div>
                       </td>
                       <td className="px-5 py-3.5 text-right">
-                        <div className="inline-flex gap-1.5">
+                        <div className="inline-flex gap-0.5">
                           <Link
                             href={`/opportunities/${op.slug}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="rounded-lg border border-[var(--line)] px-2.5 py-1.5 text-[11px] font-bold hover:border-[var(--cobalt)]"
+                            className="icon-btn"
+                            title="View on site"
+                            aria-label={`View ${op.title}`}
                           >
-                            View
+                            <ExternalLink size={16} />
                           </Link>
                           <button
                             onClick={() => openEdit(op)}
-                            className="rounded-lg bg-[var(--ink)] px-2.5 py-1.5 text-[11px] font-bold text-white"
+                            className="icon-btn"
+                            title="Edit"
+                            aria-label={`Edit ${op.title}`}
                           >
-                            Edit
+                            <Pencil size={16} />
                           </button>
                           <button
                             onClick={() => remove(op)}
-                            className="rounded-lg border border-[#FF5A36]/30 px-2.5 py-1.5 text-[11px] font-bold text-[#C2410C] hover:bg-[#FFE9E3]"
+                            className="icon-btn hover:!bg-[var(--danger-tint)] hover:!text-[var(--danger)]"
+                            title="Delete"
+                            aria-label={`Delete ${op.title}`}
                           >
-                            Delete
+                            <Trash2 size={16} />
                           </button>
                         </div>
                       </td>
@@ -628,21 +681,21 @@ export default function AdminPortalPage() {
       {tab === "users" && (
         <div className="mt-6 card overflow-hidden">
           <div className="border-b border-[var(--line)] px-5 py-4">
-            <h2 className="text-[16px] font-black">Student accounts</h2>
-            <p className="text-[11.5px] text-[var(--ink-soft)]">
+            <h2 className="text-[17px] font-bold">Student accounts</h2>
+            <p className="text-[13px] text-[var(--ink-soft)]">
               Newest first. Saved counts show how many listings each student bookmarked.
             </p>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-[12.5px]">
+            <table className="w-full min-w-[760px] text-left text-[14px]">
               <thead>
-                <tr className="bg-[var(--cream)] text-[10.5px] uppercase tracking-[0.1em] text-[var(--ink-soft)]">
-                  <th className="px-5 py-3 font-black">Student</th>
-                  <th className="px-3 py-3 font-black">University</th>
-                  <th className="px-3 py-3 font-black">Level</th>
-                  <th className="px-3 py-3 font-black">Saved</th>
-                  <th className="px-3 py-3 font-black">Joined</th>
-                  <th className="px-5 py-3 font-black">Role</th>
+                <tr className="bg-[var(--cream)] text-[12px] uppercase tracking-[0.1em] text-[var(--ink-soft)]">
+                  <th className="px-5 py-3 font-bold">Student</th>
+                  <th className="px-3 py-3 font-bold">University</th>
+                  <th className="px-3 py-3 font-bold">Level</th>
+                  <th className="px-3 py-3 font-bold">Saved</th>
+                  <th className="px-3 py-3 font-bold">Joined</th>
+                  <th className="px-5 py-3 font-bold">Role</th>
                 </tr>
               </thead>
               <tbody>
@@ -651,9 +704,9 @@ export default function AdminPortalPage() {
                     <td className="px-5 py-3">
                       <span className="block font-bold">
                         {u.first_name} {u.last_name}
-                        {u.is_staff && <span className="ml-2 rounded bg-[#E8EDFF] px-1.5 py-0.5 text-[9.5px] font-black text-[var(--cobalt)]">STAFF</span>}
+                        {u.is_staff && <span className="badge badge-accent ml-2 !py-0.5">Staff</span>}
                       </span>
-                      <span className="block text-[11px] text-[var(--ink-soft)]">{u.email}</span>
+                      <span className="block text-[13px] text-[var(--ink-soft)]">{u.email}</span>
                     </td>
                     <td className="px-3 py-3">{u.profile?.university || "—"}</td>
                     <td className="px-3 py-3">{u.profile?.level || "—"}</td>
@@ -679,22 +732,22 @@ export default function AdminPortalPage() {
       {tab === "chats" && (
         <div className="mt-6 space-y-3">
           <div className="card p-5">
-            <h2 className="text-[16px] font-black">What students are asking</h2>
-            <p className="mt-1 text-[12px] text-[var(--ink-soft)]">
+            <h2 className="text-[17px] font-bold">What students are asking</h2>
+            <p className="mt-1 text-[14px] text-[var(--ink-soft)]">
               The last 100 chatbot messages, newest first. Use this to spot missing documents or unclear
               deadlines in the database.
             </p>
           </div>
           {chats.length === 0 && (
-            <div className="card p-8 text-center text-[13px] text-[var(--ink-soft)]">
-              No chatbot messages yet.
-            </div>
+            <EmptyState icon={MessageSquare} title="No chatbot messages yet">
+              Questions students ask Pulse will appear here.
+            </EmptyState>
           )}
           {chats.map((c) => (
             <div key={c.id} className="card p-5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="pill bg-[#E8EDFF] text-[var(--cobalt)]">{c.intent || "chat"}</span>
-                <span className="text-[11px] text-[var(--ink-soft)]">
+                <Badge tone="accent">{(c.intent || "chat").replace(/_/g, " ")}</Badge>
+                <span className="text-[13px] text-[var(--ink-soft)]">
                   {new Date(c.created_at).toLocaleString("en-GB", {
                     day: "2-digit",
                     month: "short",
@@ -703,10 +756,10 @@ export default function AdminPortalPage() {
                   })}
                 </span>
               </div>
-              <p className="mt-3 rounded-xl bg-[var(--cream)] px-4 py-2.5 text-[13px] font-bold">
+              <p className="mt-3 rounded-[10px] bg-[var(--surface)] px-4 py-2.5 text-[15px] font-semibold">
                 {c.message}
               </p>
-              <p className="mt-2 line-clamp-3 whitespace-pre-line text-[12.5px] leading-relaxed text-[var(--ink-soft)]">
+              <p className="mt-2 line-clamp-3 whitespace-pre-line text-[14px] leading-relaxed text-[var(--ink-soft)]">
                 {c.answer}
               </p>
             </div>
@@ -719,24 +772,24 @@ export default function AdminPortalPage() {
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#0b1220]/55 p-3 py-8 backdrop-blur-sm">
           <form
             onSubmit={save}
-            className="w-full max-w-3xl overflow-hidden rounded-3xl border border-[var(--line)] bg-white shadow-2xl"
+            className="panel-enter w-full max-w-3xl overflow-hidden rounded-[18px] border border-[var(--line)] bg-white shadow-2xl"
           >
             <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--line)] bg-white px-5 py-4">
               <div>
-                <h2 className="text-[18px] font-black">
+                <h2 className="text-[18px] font-bold">
                   {editing ? "Edit opportunity" : "Add a new opportunity"}
                 </h2>
-                <p className="text-[11.5px] text-[var(--ink-soft)]">
+                <p className="text-[13px] text-[var(--ink-soft)]">
                   Fields marked * are required. The public page updates immediately.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setPanelOpen(false)}
-                className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--cream)] text-lg"
+                className="icon-btn"
                 aria-label="Close form"
               >
-                ×
+                <X size={18} />
               </button>
             </div>
 
@@ -820,10 +873,11 @@ export default function AdminPortalPage() {
                         type="button"
                         key={lv}
                         onClick={() => toggleLevel(lv)}
-                        className={`rounded-full px-3.5 py-1.5 text-[12px] font-bold ${
+                        aria-pressed={form.levels.includes(lv)}
+                        className={`rounded-[9px] border px-3.5 py-1.5 text-[14px] font-semibold transition ${
                           form.levels.includes(lv)
-                            ? "bg-[var(--cobalt)] text-white"
-                            : "bg-[var(--cream)] text-[var(--ink-soft)]"
+                            ? "border-[var(--cobalt)] bg-[var(--cobalt-tint)] text-[var(--cobalt)]"
+                            : "border-[var(--line-strong)] bg-white text-[var(--ink-soft)] hover:text-[var(--ink)]"
                         }`}
                       >
                         Level {lv}
@@ -857,13 +911,13 @@ export default function AdminPortalPage() {
                   <input value={form.tags} onChange={(e) => set("tags", e.target.value)} className="field" placeholder="fully funded, masters, africa" />
                 </div>
 
-                <div className="sm:col-span-2 flex flex-wrap gap-5 rounded-2xl bg-[var(--cream)] px-4 py-3.5">
+                <div className="sm:col-span-2 flex flex-wrap gap-5 rounded-[10px] bg-[var(--surface)] px-4 py-3.5">
                   {[
                     { key: "featured", label: "Featured on home page" },
                     { key: "is_active", label: "Visible on the site" },
                     { key: "verified", label: "Source checked" },
                   ].map((f) => (
-                    <label key={f.key} className="flex cursor-pointer items-center gap-2 text-[12.5px] font-semibold">
+                    <label key={f.key} className="flex cursor-pointer items-center gap-2 text-[14px] font-semibold">
                       <input
                         type="checkbox"
                         checked={form[f.key as "featured" | "is_active" | "verified"]}
@@ -877,21 +931,22 @@ export default function AdminPortalPage() {
               </div>
 
               {formError && (
-                <p className="mt-4 rounded-xl bg-[#FFE9E3] px-4 py-3 text-[12.5px] font-semibold text-[#C2410C]">
-                  {formError}
-                </p>
+                <div className="mt-4">
+                  <FormError message={formError} />
+                </div>
               )}
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] px-5 py-4">
-              <p className="text-[11px] text-[var(--ink-soft)]">
+              <p className="text-[13px] text-[var(--ink-soft)]">
                 {editing ? `Editing “${editing.title}”` : "A URL-friendly slug is created automatically."}
               </p>
               <div className="flex gap-2">
-                <button type="button" onClick={() => setPanelOpen(false)} className="btn btn-ghost !py-2.5">
+                <button type="button" onClick={() => setPanelOpen(false)} className="btn btn-ghost">
                   Cancel
                 </button>
-                <button type="submit" disabled={saving} className="btn btn-primary !py-2.5">
+                <button type="submit" disabled={saving} className="btn btn-primary">
+                  {saving && <Loader2 size={16} className="motion-safe:animate-spin" aria-hidden="true" />}
                   {saving ? "Saving…" : editing ? "Save changes" : "Publish opportunity"}
                 </button>
               </div>
@@ -901,7 +956,11 @@ export default function AdminPortalPage() {
       )}
 
       {toast && (
-        <div className="fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-full bg-[var(--ink)] px-5 py-3 text-[12.5px] font-bold text-white shadow-2xl">
+        <div
+          role="status"
+          className="panel-enter fixed bottom-6 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-[10px] bg-[var(--ink)] px-4 py-3 text-[14px] font-semibold text-white shadow-2xl"
+        >
+          <CheckCircle2 size={16} className="text-emerald-300" aria-hidden="true" />
           {toast}
         </div>
       )}

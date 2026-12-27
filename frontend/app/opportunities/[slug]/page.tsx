@@ -1,15 +1,43 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import {
+  ArrowUpRight,
+  BadgeCheck,
+  CalendarClock,
+  CheckCircle2,
+  Globe2,
+  Info,
+  Layers,
+  Lightbulb,
+  MapPin,
+  Wallet,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { fetchOpportunity } from "@/lib/api";
-import { KIND_LABEL, deadlineLabel } from "@/components/OpportunityCard";
+import { kindIcon } from "@/lib/icons";
+import { DEADLINE_BADGE, KIND_LABEL, deadlineLabel, fundingLabel } from "@/lib/opportunity";
 import SaveButton from "@/components/SaveButton";
 import AskPulseButton from "@/components/AskPulseButton";
+import Badge from "@/components/ui/Badge";
+import Breadcrumbs from "@/components/ui/Breadcrumbs";
 
 export const dynamic = "force-dynamic";
 
 const FALLBACK =
   "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1600&q=85";
+
+function Fact({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
+  return (
+    <div className="flex items-start gap-3">
+      <Icon size={18} className="mt-0.5 shrink-0 text-[var(--muted)]" aria-hidden="true" />
+      <div className="min-w-0">
+        <p className="text-[13px] text-[var(--muted)]">{label}</p>
+        <p className="text-[15px] font-semibold">{value}</p>
+      </div>
+    </div>
+  );
+}
 
 export default async function OpportunityDetailPage({
   params,
@@ -25,111 +53,107 @@ export default async function OpportunityDetailPage({
   }
 
   const dl = deadlineLabel(op);
-  const documents = op.documents || [];
-  const tags = op.tags || [];
+  const documents: string[] = op.documents || [];
+  const tags: string[] = op.tags || [];
+  const KindIcon = kindIcon(op.kind);
+  const studyLevel = op.study_level ? op.study_level[0].toUpperCase() + op.study_level.slice(1) : "—";
 
   return (
     <div className="container-x py-8">
-      <nav className="flex flex-wrap items-center gap-2 text-[12px] font-semibold text-[var(--ink-soft)]">
-        <Link href="/" className="hover:text-[var(--cobalt)]">Home</Link>
-        <span>/</span>
-        <Link href="/opportunities" className="hover:text-[var(--cobalt)]">Opportunities</Link>
-        <span>/</span>
-        <span className="line-clamp-1 text-[var(--ink)]">{op.title}</span>
-      </nav>
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Opportunities", href: "/opportunities" },
+          { label: op.title },
+        ]}
+      />
 
-      <div className="relative mt-5 h-[220px] overflow-hidden rounded-3xl bg-[#E8EDFF] sm:h-[300px]">
+      <div className="relative mt-5 h-[230px] overflow-hidden rounded-[20px] bg-[var(--surface)] sm:h-[300px]">
         <Image
           src={op.image_url || FALLBACK}
-          alt={op.title}
+          alt=""
           fill
           priority
           unoptimized
           sizes="(max-width: 1180px) 100vw, 1180px"
           className="object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0b1220]/75 via-[#0b1220]/10 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0b1220]/85 via-[#0b1220]/25 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="pill bg-white text-[var(--ink)]">{KIND_LABEL[op.kind] || op.kind}</span>
-            <span className="pill bg-[var(--amber)] text-[#0b1220]">{op.study_level}</span>
-            {op.verified && <span className="pill bg-[var(--mint)] text-[#0b1220]">✓ Source checked</span>}
+            <Badge tone="dark">
+              <KindIcon size={13} aria-hidden="true" />
+              {KIND_LABEL[op.kind] || op.kind}
+            </Badge>
+            {op.verified && (
+              <Badge tone="dark">
+                <BadgeCheck size={13} className="text-emerald-300" aria-hidden="true" />
+                Source checked
+              </Badge>
+            )}
           </div>
-          <p className="mt-3 text-[11.5px] font-black uppercase tracking-[0.16em] text-white/65">
-            {op.provider}
-          </p>
-          <h1 className="mt-1 max-w-4xl text-[28px] font-black leading-[1.05] text-white sm:text-[38px]">
+          <p className="mt-3 text-[14px] font-semibold text-white/70">{op.provider}</p>
+          <h1 className="mt-1 max-w-4xl text-[28px] font-bold leading-[1.08] tracking-[-0.02em] text-white sm:text-[38px]">
             {op.title}
           </h1>
         </div>
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1.5fr_0.9fr]">
-        <div>
-          <div className="flex flex-wrap gap-2">
-            <span className="pill bg-white text-[var(--ink-soft)] shadow-sm">
-              💰{" "}
-              {op.funding === "full"
-                ? "Fully funded"
-                : op.funding === "partial"
-                  ? "Partial funding"
-                  : op.funding === "paid"
-                    ? "Paid"
-                    : op.funding === "free"
-                      ? "Free program"
-                      : "Stipend"}
-            </span>
-            <span className="pill bg-white text-[var(--ink-soft)] shadow-sm">🌍 {op.countries}</span>
-            {op.host_country && (
-              <span className="pill bg-white text-[var(--ink-soft)] shadow-sm">📍 {op.host_country}</span>
-            )}
-            {(op.levels?.length ?? 0) > 0 && (
-              <span className="pill bg-white text-[var(--ink-soft)] shadow-sm">
-                🎚 Levels {op.levels.join(", ")}
-              </span>
-            )}
+        <div className="min-w-0">
+          <div className="card grid gap-5 p-5 sm:grid-cols-2 lg:grid-cols-4">
+            <Fact icon={Wallet} label="Funding" value={fundingLabel(op.funding)} />
+            <Fact icon={Layers} label="Study level" value={studyLevel} />
+            <Fact icon={MapPin} label="Host" value={op.host_country || "Various"} />
+            <Fact icon={Globe2} label="Open to" value={op.countries || "See official page"} />
           </div>
 
-          <section className="card mt-6 p-6">
-            <h2 className="text-[19px] font-black">Overview</h2>
-            <p className="mt-3 text-[14px] leading-relaxed text-[var(--ink-soft)]">
-              {op.description || op.summary}
-            </p>
+          <section className="card mt-4 p-6">
+            <h2 className="text-[18px] font-bold">Overview</h2>
+            <p className="mt-3 text-[16px] leading-relaxed text-[var(--ink-soft)]">{op.description || op.summary}</p>
           </section>
 
           <section className="card mt-4 p-6">
-            <h2 className="text-[19px] font-black">Who can apply</h2>
-            <p className="mt-3 whitespace-pre-line text-[14px] leading-relaxed text-[var(--ink-soft)]">
+            <h2 className="text-[18px] font-bold">Who can apply</h2>
+            <p className="mt-3 whitespace-pre-line text-[16px] leading-relaxed text-[var(--ink-soft)]">
               {op.eligibility || "Check the official provider page for the full eligibility rules."}
             </p>
+            {(op.levels?.length ?? 0) > 0 && (
+              <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[13px] text-[var(--muted)]">Eligible levels</span>
+                {op.levels.map((l: string) => (
+                  <Badge key={l} tone="neutral">
+                    Level {l}
+                  </Badge>
+                ))}
+              </div>
+            )}
           </section>
 
           <section className="card mt-4 p-6">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-[19px] font-black">Documents checklist</h2>
-              <span className="pill bg-[#E8EDFF] text-[var(--cobalt)]">{documents.length} items</span>
+              <h2 className="text-[18px] font-bold">Documents checklist</h2>
+              <Badge tone="accent">
+                {documents.length} {documents.length === 1 ? "item" : "items"}
+              </Badge>
             </div>
             {documents.length === 0 ? (
-              <p className="mt-3 text-[14px] text-[var(--ink-soft)]">
-                The provider has not published a fixed list. Prepare your transcript, ID, CV and a
-                motivation letter, then confirm on the official page.
+              <p className="mt-3 text-[16px] text-[var(--ink-soft)]">
+                The provider has not published a fixed list. Prepare your transcript, ID, CV and a motivation
+                letter, then confirm on the official page.
               </p>
             ) : (
-              <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
+              <ul className="mt-4 divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
                 {documents.map((doc) => (
-                  <li
-                    key={doc}
-                    className="flex items-start gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--cream)] px-3.5 py-2.5 text-[13px] font-semibold"
-                  >
-                    <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[var(--cobalt)] text-[10px] text-white">
-                      ✓
-                    </span>
+                  <li key={doc} className="flex items-start gap-3 px-4 py-3 text-[15px] font-medium">
+                    <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-[var(--cobalt)]" aria-hidden="true" />
                     {doc}
                   </li>
                 ))}
               </ul>
             )}
-            <p className="mt-4 text-[11.5px] text-[var(--ink-soft)]/80">
+            <p className="mt-4 flex items-start gap-2 text-[13.5px] text-[var(--muted)]">
+              <Info size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
               Requirements can change. Always confirm with the official provider before you pay for
               transcripts or courier documents.
             </p>
@@ -141,21 +165,22 @@ export default async function OpportunityDetailPage({
                 <Link
                   key={t}
                   href={`/opportunities?q=${encodeURIComponent(t)}`}
-                  className="rounded-full border border-[var(--line)] bg-white px-3 py-1.5 text-[11.5px] font-semibold text-[var(--ink-soft)] hover:border-[var(--cobalt)] hover:text-[var(--cobalt)]"
+                  className="badge badge-outline transition hover:text-[var(--cobalt)] hover:shadow-[inset_0_0_0_1px_var(--cobalt)]"
                 >
-                  #{t}
+                  {t}
                 </Link>
               ))}
             </div>
           )}
         </div>
 
-        <aside className="lg:sticky lg:top-[96px] lg:self-start">
+        <aside className="lg:sticky lg:top-[88px] lg:self-start">
           <div className="card p-5">
-            <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[var(--ink-soft)]">
+            <div className="flex items-center gap-2 text-[13px] font-semibold text-[var(--muted)]">
+              <CalendarClock size={16} aria-hidden="true" />
               Application deadline
-            </p>
-            <p className="mt-1.5 text-[24px] font-black leading-tight">
+            </div>
+            <p className="mt-1.5 text-[24px] font-bold leading-tight tracking-tight">
               {op.deadline
                 ? new Date(op.deadline).toLocaleDateString("en-GB", {
                     day: "numeric",
@@ -164,17 +189,9 @@ export default async function OpportunityDetailPage({
                   })
                 : "Rolling / not stated"}
             </p>
-            <span
-              className={`pill mt-2 ${
-                dl.tone === "urgent"
-                  ? "bg-[#FFE9E3] text-[#C2410C]"
-                  : dl.tone === "closed"
-                    ? "bg-[#F1F2F6] text-[#6B7280]"
-                    : "bg-[#E3FBF3] text-[#059669]"
-              }`}
-            >
+            <Badge tone={DEADLINE_BADGE[dl.tone]} className="mt-2">
               {dl.text}
-            </span>
+            </Badge>
 
             <div className="mt-5 space-y-2">
               {op.application_url ? (
@@ -182,62 +199,56 @@ export default async function OpportunityDetailPage({
                   href={op.application_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn btn-primary w-full !py-3.5"
+                  className="btn btn-primary btn-lg w-full"
                 >
-                  Apply on official page ↗
+                  Apply on official page
+                  <ArrowUpRight size={17} aria-hidden="true" />
                 </a>
               ) : (
-                <div className="rounded-xl bg-[var(--cream)] px-4 py-3 text-center text-[12.5px] font-semibold text-[var(--ink-soft)]">
+                <div className="rounded-[10px] bg-[var(--surface)] px-4 py-3 text-center text-[14px] font-semibold text-[var(--ink-soft)]">
                   No application link listed yet
                 </div>
               )}
               <SaveButton slug={op.slug} />
-              <AskPulseButton
-                question={`What documents do I need for ${op.title} and when is the deadline?`}
-              />
+              <AskPulseButton question={`What documents do I need for ${op.title} and when is the deadline?`} />
             </div>
 
-            <div className="mt-5 space-y-2 border-t border-[var(--line)] pt-4 text-[12.5px]">
-              <p className="flex items-start justify-between gap-3">
-                <span className="text-[var(--ink-soft)]">Study level</span>
-                <span className="text-right font-bold capitalize">{op.study_level}</span>
-              </p>
-              <p className="flex items-start justify-between gap-3">
-                <span className="text-[var(--ink-soft)]">Eligible levels</span>
-                <span className="text-right font-bold">
-                  {op.levels?.length ? op.levels.map((l) => `L${l}`).join(", ") : "All levels"}
-                </span>
-              </p>
-              <p className="flex items-start justify-between gap-3">
-                <span className="text-[var(--ink-soft)]">Host</span>
-                <span className="text-right font-bold">{op.host_country || "—"}</span>
-              </p>
-              <p className="flex items-start justify-between gap-3">
-                <span className="text-[var(--ink-soft)]">Views</span>
-                <span className="text-right font-bold">{op.views}</span>
-              </p>
-            </div>
+            <dl className="mt-5 space-y-2.5 border-t border-[var(--line)] pt-4 text-[14px]">
+              {[
+                ["Study level", studyLevel],
+                ["Eligible levels", op.levels?.length ? op.levels.map((l: string) => `L${l}`).join(", ") : "All levels"],
+                ["Host", op.host_country || "—"],
+                ["Views", String(op.views)],
+              ].map(([k, v]) => (
+                <div key={k} className="flex items-start justify-between gap-3">
+                  <dt className="text-[var(--muted)]">{k}</dt>
+                  <dd className="text-right font-semibold">{v}</dd>
+                </div>
+              ))}
+            </dl>
 
             {op.source_url && (
               <a
                 href={op.source_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 block text-center text-[11.5px] font-semibold text-[var(--cobalt)] hover:underline"
+                className="mt-4 flex items-center justify-center gap-1 text-[13.5px] font-semibold text-[var(--cobalt)] hover:underline"
               >
-                View source page ↗
+                View source page
+                <ArrowUpRight size={14} aria-hidden="true" />
               </a>
             )}
           </div>
 
-          <div className="card mt-4 bg-[var(--ink)] p-5 text-white">
-            <p className="text-[12px] font-black uppercase tracking-[0.14em] text-[var(--amber)]">
-              Quick tip
-            </p>
-            <p className="mt-2 text-[13px] leading-relaxed text-white/70">
-              Start your references early. Lecturers are busy, and most scholarships close without
-              extensions. Ask at least three weeks before the deadline.
-            </p>
+          <div className="card mt-4 flex gap-3 p-5">
+            <Lightbulb size={19} className="mt-0.5 shrink-0 text-[var(--warning)]" aria-hidden="true" />
+            <div>
+              <p className="text-[14px] font-bold">Quick tip</p>
+              <p className="mt-1 text-[14.5px] leading-relaxed text-[var(--ink-soft)]">
+                Start your references early. Lecturers are busy, and most scholarships close without
+                extensions. Ask at least three weeks before the deadline.
+              </p>
+            </div>
           </div>
         </aside>
       </div>

@@ -3,7 +3,9 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 import { login, register } from "@/lib/api";
+import FormError from "./ui/FormError";
 
 export default function RegisterForm() {
   const router = useRouter();
@@ -125,17 +127,14 @@ export default function RegisterForm() {
         />
       </div>
 
-      {error && (
-        <p className="rounded-xl bg-[#FFE9E3] px-4 py-3 text-[12.5px] font-semibold text-[#C2410C]">
-          {error}
-        </p>
-      )}
+      <FormError message={error} />
 
-      <button type="submit" disabled={busy} className="btn btn-primary w-full !py-3.5">
+      <button type="submit" disabled={busy} className="btn btn-primary btn-lg w-full">
+        {busy && <Loader2 size={17} className="motion-safe:animate-spin" aria-hidden="true" />}
         {busy ? "Creating account…" : "Create free account"}
       </button>
 
-      <p className="text-center text-[11.5px] leading-relaxed text-[var(--ink-soft)]">
+      <p className="text-center text-[13px] leading-relaxed text-[var(--ink-soft)]">
         By signing up you agree that ScholarPulse is a discovery tool. Always verify details with the
         official provider.
       </p>

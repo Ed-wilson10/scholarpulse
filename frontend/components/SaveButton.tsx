@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Bookmark, BookmarkCheck, Loader2 } from "lucide-react";
 import { authFetch, fetchMe, getToken } from "@/lib/api";
 
 export default function SaveButton({ slug }: { slug: string }) {
@@ -37,13 +38,19 @@ export default function SaveButton({ slug }: { slug: string }) {
     }
   }
 
+  const Icon = busy ? Loader2 : saved ? BookmarkCheck : Bookmark;
+
   return (
     <button
       onClick={toggle}
       disabled={busy || !ready}
-      className={`btn w-full ${saved ? "bg-[#E3FBF3] text-[#059669]" : "btn-ghost"}`}
+      aria-pressed={saved}
+      className={`btn w-full ${
+        saved ? "border-[var(--success)]/25 bg-[var(--success-tint)] text-[var(--success)]" : "btn-ghost"
+      }`}
     >
-      {busy ? "Saving…" : saved ? "★ Saved to my dashboard" : "☆ Save for later"}
+      <Icon size={16} className={busy ? "motion-safe:animate-spin" : ""} aria-hidden="true" />
+      {busy ? "Saving…" : saved ? "Saved to your dashboard" : "Save for later"}
     </button>
   );
 }
