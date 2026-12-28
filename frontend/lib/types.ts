@@ -49,6 +49,9 @@ export type ChatMatch = {
   deadline_label: string;
   days_left: number | null;
   study_level: string;
+  funding?: string;
+  host_country?: string;
+  featured?: boolean;
   url?: string;
 };
 

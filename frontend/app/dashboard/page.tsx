@@ -2,8 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { ArrowRight, Bookmark, CalendarClock, GraduationCap, Lock, ShieldCheck, Sparkles } from "lucide-react";
 import { API_URL, fetchMe, fetchOpportunities, getToken } from "@/lib/api";
 import OpportunityCard from "@/components/OpportunityCard";
+import AskPulseButton from "@/components/AskPulseButton";
+import EmptyState from "@/components/ui/EmptyState";
+import StatTile from "@/components/ui/StatTile";
+import Badge from "@/components/ui/Badge";
 import type { Opportunity, User } from "@/lib/types";
 
 export default function DashboardPage() {
@@ -62,14 +67,14 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="container-x py-16">
-        <div className="h-8 w-56 animate-pulse rounded-lg bg-black/10" />
+      <div className="container-x py-14" aria-busy="true">
+        <div className="h-8 w-56 motion-safe:animate-pulse rounded-lg bg-black/[0.07]" />
         <div className="mt-6 grid gap-4 sm:grid-cols-3">
           {[1, 2, 3].map((n) => (
-            <div key={n} className="h-28 animate-pulse rounded-3xl bg-black/5" />
+            <div key={n} className="h-28 motion-safe:animate-pulse rounded-2xl bg-black/[0.05]" />
           ))}
         </div>
-        <div className="mt-8 h-64 animate-pulse rounded-3xl bg-black/5" />
+        <div className="mt-8 h-64 motion-safe:animate-pulse rounded-2xl bg-black/[0.05]" />
       </div>
     );
   }
@@ -77,17 +82,23 @@ export default function DashboardPage() {
   if (loggedOut || !user) {
     return (
       <div className="container-x py-20">
-        <div className="card mx-auto max-w-md p-10 text-center">
-          <p className="text-4xl">🔐</p>
-          <h1 className="mt-4 text-2xl font-black">Log in to see your dashboard</h1>
-          <p className="mt-2 text-[13.5px] text-[var(--ink-soft)]">
-            Your saved opportunities and deadline watchlist live behind a free account.
-          </p>
-          <div className="mt-6 flex justify-center gap-2">
-            <Link href="/login?next=/dashboard" className="btn btn-primary">Log in</Link>
-            <Link href="/register" className="btn btn-ghost">Create account</Link>
-          </div>
-        </div>
+        <EmptyState
+          icon={Lock}
+          title="Log in to see your dashboard"
+          className="mx-auto max-w-md"
+          action={
+            <>
+              <Link href="/login?next=/dashboard" className="btn btn-primary">
+                Log in
+              </Link>
+              <Link href="/register" className="btn btn-ghost">
+                Create account
+              </Link>
+            </>
+          }
+        >
+          Your saved opportunities and deadline watchlist live behind a free account.
+        </EmptyState>
       </div>
     );
   }
@@ -99,62 +110,67 @@ export default function DashboardPage() {
     <div className="container-x py-10">
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
-          <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[var(--cobalt)]">
-            Your dashboard
-          </p>
-          <h1 className="mt-2 text-[34px] font-black leading-tight sm:text-[40px]">
-            Hello, {firstName} 👋
+          <p className="eyebrow">Your dashboard</p>
+          <h1 className="mt-2 text-[32px] font-bold leading-tight tracking-[-0.02em] sm:text-[38px]">
+            Welcome back, {firstName}
           </h1>
-          <p className="mt-2 text-[13.5px] text-[var(--ink-soft)]">
-            {user.profile?.university || "Your university"} · Level {level} ·{" "}
-            <span className="text-[var(--mint)]">account active</span>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-[var(--ink-soft)]">
+            {user.profile?.university || "Your university"}
+            <span className="text-[var(--muted)]">·</span>
+            Level {level}
+            <Badge tone="success" className="ml-1">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--success)]" aria-hidden="true" />
+              Active
+            </Badge>
           </p>
         </div>
         <div className="flex gap-2">
-          {user.is_staff && <Link href="/admin" className="btn btn-ghost">Admin portal</Link>}
-          <Link href="/opportunities" className="btn btn-primary">Find opportunities →</Link>
+          {user.is_staff && (
+            <Link href="/admin" className="btn btn-ghost">
+              <ShieldCheck size={16} aria-hidden="true" />
+              Admin portal
+            </Link>
+          )}
+          <Link href="/opportunities" className="btn btn-primary">
+            Find opportunities
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
         </div>
       </div>
 
       <div className="mt-7 grid gap-4 sm:grid-cols-3">
-        {[
-          { label: "Saved opportunities", value: saved.length, icon: "★", tint: "#E8EDFF", color: "#2350FF" },
-          { label: "Open for your level", value: recommended.length + saved.length, icon: "🎓", tint: "#E3FBF3", color: "#059669" },
-          { label: "Closing in 14 days", value: soonCount, icon: "⏰", tint: "#FFE9E3", color: "#C2410C" },
-        ].map((s) => (
-          <div key={s.label} className="card flex items-center gap-4 p-5">
-            <span
-              className="grid h-12 w-12 place-items-center rounded-2xl text-xl"
-              style={{ background: s.tint, color: s.color }}
-            >
-              {s.icon}
-            </span>
-            <div>
-              <p className="text-[26px] font-black leading-none">{s.value}</p>
-              <p className="mt-1 text-[12px] font-semibold text-[var(--ink-soft)]">{s.label}</p>
-            </div>
-          </div>
-        ))}
+        <StatTile icon={Bookmark} label="Saved opportunities" value={saved.length} />
+        <StatTile
+          icon={GraduationCap}
+          label="Open for your level"
+          value={recommended.length + saved.length}
+          tone="success"
+        />
+        <StatTile icon={CalendarClock} label="Closing in 14 days" value={soonCount} tone="warning" />
       </div>
 
       <div className="mt-10 grid gap-8 lg:grid-cols-[1.45fr_0.85fr]">
         <section>
           <div className="flex items-center justify-between">
-            <h2 className="text-[22px] font-black">Saved for later</h2>
-            <Link href="/opportunities" className="text-[12.5px] font-bold text-[var(--cobalt)] hover:underline">
+            <h2 className="text-[20px] font-bold">Saved for later</h2>
+            <Link href="/opportunities" className="btn btn-quiet btn-sm">
               Add more
             </Link>
           </div>
 
           {saved.length === 0 ? (
-            <div className="card mt-4 p-8 text-center">
-              <p className="text-3xl">☆</p>
-              <p className="mt-2 text-[14px] font-bold">Nothing saved yet</p>
-              <p className="mt-1 text-[13px] text-[var(--ink-soft)]">
-                Open any opportunity and tap “Save for later” to keep it here.
-              </p>
-              <Link href="/opportunities" className="btn btn-primary mt-5">Browse opportunities</Link>
-            </div>
+            <EmptyState
+              icon={Bookmark}
+              title="Nothing saved yet"
+              className="mt-4"
+              action={
+                <Link href="/opportunities" className="btn btn-primary">
+                  Browse opportunities
+                </Link>
+              }
+            >
+              Open any opportunity and choose “Save for later” to keep it here.
+            </EmptyState>
           ) : (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               {saved.map((op) => (
@@ -165,7 +181,7 @@ export default function DashboardPage() {
 
           {recommended.length > 0 && (
             <>
-              <h2 className="mt-10 text-[22px] font-black">Picked for Level {level}</h2>
+              <h2 className="mt-10 text-[20px] font-bold">Picked for Level {level}</h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 {recommended.map((op) => (
                   <OpportunityCard key={op.id} op={op} compact />
@@ -175,30 +191,41 @@ export default function DashboardPage() {
           )}
         </section>
 
-        <aside>
+        <aside className="space-y-4">
           <div className="card p-5">
             <div className="flex items-center justify-between">
-              <h2 className="text-[17px] font-black">Deadline watchlist</h2>
-              <span className="pill bg-[#FFE9E3] text-[#C2410C]">21 days</span>
+              <h2 className="text-[17px] font-bold">Deadline watchlist</h2>
+              <Badge tone="neutral">Next 21 days</Badge>
             </div>
             {closing.length === 0 ? (
-              <p className="mt-4 text-[13px] text-[var(--ink-soft)]">
-                No deadlines in the next three weeks. Good time to prepare documents.
+              <p className="mt-4 text-[15px] text-[var(--ink-soft)]">
+                No deadlines in the next three weeks. A good time to prepare documents.
               </p>
             ) : (
-              <ul className="mt-4 space-y-2.5">
+              <ul className="mt-4 divide-y divide-[var(--line)]">
                 {closing.map((op) => (
                   <li key={op.id}>
                     <Link
                       href={`/opportunities/${op.slug}`}
-                      className="flex items-start gap-3 rounded-xl border border-[var(--line)] p-3 transition hover:border-[var(--cobalt)]"
+                      className="group flex items-center gap-3 py-3 first:pt-0 last:pb-0"
                     >
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[var(--cream)] text-[11px] font-black text-[var(--coral)]">
-                        {op.days_left}d
+                      <span
+                        className={`grid h-11 w-11 shrink-0 place-items-center rounded-[10px] text-center leading-none ${
+                          (op.days_left ?? 99) <= 7
+                            ? "bg-[var(--danger-tint)] text-[var(--danger)]"
+                            : "bg-[var(--warning-tint)] text-[var(--warning)]"
+                        }`}
+                      >
+                        <span>
+                          <span className="block text-[15px] font-bold">{op.days_left}</span>
+                          <span className="block text-[10px] font-semibold uppercase">days</span>
+                        </span>
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-[12.5px] font-bold">{op.title}</span>
-                        <span className="block truncate text-[11px] text-[var(--ink-soft)]">{op.provider}</span>
+                        <span className="block truncate text-[14px] font-semibold group-hover:text-[var(--cobalt)]">
+                          {op.title}
+                        </span>
+                        <span className="block truncate text-[13px] text-[var(--muted)]">{op.provider}</span>
                       </span>
                     </Link>
                   </li>
@@ -207,36 +234,39 @@ export default function DashboardPage() {
             )}
           </div>
 
-          <div className="card mt-4 p-5">
-            <h2 className="text-[17px] font-black">Your profile</h2>
-            <dl className="mt-3 space-y-2 text-[12.5px]">
-              <div className="flex justify-between gap-3">
-                <dt className="text-[var(--ink-soft)]">Name</dt>
-                <dd className="text-right font-bold">{user.first_name} {user.last_name}</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-[var(--ink-soft)]">Email</dt>
-                <dd className="truncate text-right font-bold">{user.email}</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-[var(--ink-soft)]">Level</dt>
-                <dd className="text-right font-bold">{level}</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-[var(--ink-soft)]">Joined</dt>
-                <dd className="text-right font-bold">
-                  {new Date(user.date_joined).toLocaleDateString("en-GB", { month: "short", year: "numeric" })}
-                </dd>
-              </div>
+          <div className="card p-5">
+            <h2 className="text-[17px] font-bold">Your profile</h2>
+            <dl className="mt-3 space-y-2.5 text-[14px]">
+              {[
+                ["Name", `${user.first_name} ${user.last_name}`.trim() || "—"],
+                ["Email", user.email],
+                ["Level", level],
+                [
+                  "Joined",
+                  new Date(user.date_joined).toLocaleDateString("en-GB", { month: "short", year: "numeric" }),
+                ],
+              ].map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-3">
+                  <dt className="text-[var(--muted)]">{k}</dt>
+                  <dd className="truncate text-right font-semibold">{v}</dd>
+                </div>
+              ))}
             </dl>
           </div>
 
-          <div className="card mt-4 bg-[var(--ink)] p-5 text-white">
-            <p className="text-[12px] font-black uppercase tracking-[0.14em] text-[var(--amber)]">Need help?</p>
-            <p className="mt-2 text-[13px] leading-relaxed text-white/70">
-              Tap the blue chat button and ask Pulse about documents, deadlines or which scholarships
-              fit your level.
+          <div className="card p-5">
+            <div className="flex items-center gap-2.5">
+              <Sparkles size={18} className="text-[var(--cobalt)]" aria-hidden="true" />
+              <h2 className="text-[17px] font-bold">Need help?</h2>
+            </div>
+            <p className="mt-2 text-[14.5px] leading-relaxed text-[var(--ink-soft)]">
+              Ask Pulse about documents, deadlines or which scholarships fit your level.
             </p>
+            <AskPulseButton
+              question={`Any opportunities for level ${level} students?`}
+              label="Ask Pulse"
+              className="btn btn-ghost btn-sm mt-4"
+            />
           </div>
         </aside>
       </div>

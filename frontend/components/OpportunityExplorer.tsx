@@ -1,8 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useOptimistic, useTransition } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { SearchX, Search, X } from "lucide-react";
 import type { Opportunity } from "@/lib/types";
+import { opportunityPage } from "@/lib/pagination";
 import OpportunityCard from "./OpportunityCard";
+import EmptyState from "./ui/EmptyState";
 
 const KINDS = [
   { value: "", label: "All" },
@@ -33,94 +37,99 @@ const FUNDING = [
 
 export default function OpportunityExplorer({
   opportunities,
-  initialKind = "",
-  initialStudy = "",
-  initialQuery = "",
+  count = opportunities.length,
+  next,
+  previous,
 }: {
   opportunities: Opportunity[];
-  initialKind?: string;
-  initialStudy?: string;
-  initialQuery?: string;
+  count?: number;
+  next?: string | null;
+  previous?: string | null;
 }) {
-  const [kind, setKind] = useState(initialKind);
-  const [level, setLevel] = useState("");
-  const [study, setStudy] = useState(initialStudy);
-  const [funding, setFunding] = useState("");
-  const [openOnly, setOpenOnly] = useState(true);
-  const [q, setQ] = useState(initialQuery);
-  const [sort, setSort] = useState<"deadline" | "newest" | "title">("deadline");
+  const router = useRouter();
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const [pending, startTransition] = useTransition();
+  const [query, setQuery] = useOptimistic(search.toString());
+  const params = new URLSearchParams(query);
+  const kind = params.get("kind") || "";
+  const level = params.get("level") || "";
+  const study = params.get("study") || "";
+  const funding = params.get("funding") || "";
+  const openOnly = params.get("open") !== "all";
+  const q = params.get("q") || "";
+  const sort = params.get("ordering") || "deadline";
+  const page = opportunityPage(params.get("page"));
+  const hasFilters = kind || level || study || funding || q || !openOnly || sort !== "deadline";
 
-  const results = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    let list = opportunities.filter((op) => {
-      if (kind && op.kind !== kind) return false;
-      if (level && !(op.levels || []).includes(level)) return false;
-      if (study && op.study_level !== study) return false;
-      if (funding && op.funding !== funding) return false;
-      if (openOnly && !op.is_open) return false;
-      if (needle) {
-        const hay = `${op.title} ${op.provider} ${op.summary} ${(op.tags || []).join(" ")} ${op.countries}`.toLowerCase();
-        if (!hay.includes(needle)) return false;
-      }
-      return true;
+  function navigate(target: URLSearchParams, scroll = false) {
+    const value = target.toString();
+    startTransition(() => {
+      setQuery(value);
+      router.push(value ? `${pathname}?${value}` : pathname, { scroll });
     });
+  }
 
-    list = [...list].sort((a, b) => {
-      if (sort === "title") return a.title.localeCompare(b.title);
-      if (sort === "newest") return b.id - a.id;
-      const ad = a.deadline ? new Date(a.deadline).getTime() : Number.MAX_SAFE_INTEGER;
-      const bd = b.deadline ? new Date(b.deadline).getTime() : Number.MAX_SAFE_INTEGER;
-      return ad - bd;
-    });
-    return list;
-  }, [opportunities, kind, level, study, funding, openOnly, q, sort]);
-
-  const hasFilters = !!(kind || level || study || funding || q || !openOnly);
+  function change(key: string, value: string) {
+    const target = new URLSearchParams(params);
+    target.delete("page");
+    if (value) target.set(key, value);
+    else target.delete(key);
+    navigate(target, key === "page");
+  }
 
   function reset() {
-    setKind("");
-    setLevel("");
-    setStudy("");
-    setFunding("");
-    setQ("");
-    setOpenOnly(true);
+    navigate(new URLSearchParams());
   }
 
   return (
-    <div>
-      <div className="card sticky top-[84px] z-20 p-4 md:p-5">
+    <div aria-busy={pending}>
+      <div className="card sticky top-[76px] z-20 p-3.5 md:p-4">
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-3 md:flex-row">
-            <div className="relative flex-1">
-              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-[var(--ink-soft)]">
-                🔍
-              </span>
+            <form
+              className="relative flex-1"
+              role="search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                change("q", String(new FormData(event.currentTarget).get("q")).trim());
+              }}
+            >
+              <Search
+                size={17}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)]"
+                aria-hidden="true"
+              />
               <input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
+                key={query}
+                name="q"
+                defaultValue={q}
                 placeholder="Search scholarships, providers, countries…"
-                className="field !pl-10"
+                className="field !pl-10 !pr-20"
                 aria-label="Search opportunities"
               />
-            </div>
+              <button className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--cobalt)]">
+                Search
+              </button>
+            </form>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:w-auto">
-              <select value={level} onChange={(e) => setLevel(e.target.value)} className="field !py-3" aria-label="Level">
+              <select value={level} onChange={(e) => change("level", e.target.value)} className="field !py-3" aria-label="Level">
                 <option value="">Any level</option>
                 {LEVELS.map((l) => (
                   <option key={l} value={l}>Level {l}</option>
                 ))}
               </select>
-              <select value={study} onChange={(e) => setStudy(e.target.value)} className="field !py-3" aria-label="Study level">
+              <select value={study} onChange={(e) => change("study", e.target.value)} className="field !py-3" aria-label="Study level">
                 {STUDY.map((s) => (
                   <option key={s.value} value={s.value}>{s.label}</option>
                 ))}
               </select>
-              <select value={funding} onChange={(e) => setFunding(e.target.value)} className="field !py-3" aria-label="Funding">
+              <select value={funding} onChange={(e) => change("funding", e.target.value)} className="field !py-3" aria-label="Funding">
                 {FUNDING.map((f) => (
                   <option key={f.value} value={f.value}>{f.label}</option>
                 ))}
               </select>
-              <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="field !py-3" aria-label="Sort">
+              <select value={sort} onChange={(e) => change("ordering", e.target.value)} className="field !py-3" aria-label="Sort">
                 <option value="deadline">Closing soonest</option>
                 <option value="newest">Newest</option>
                 <option value="title">A–Z</option>
@@ -128,27 +137,43 @@ export default function OpportunityExplorer({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {KINDS.map((k) => (
-              <button
-                key={k.value}
-                onClick={() => setKind(k.value)}
-                className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition ${
-                  kind === k.value
-                    ? "bg-[var(--ink)] text-white"
-                    : "bg-[var(--cream)] text-[var(--ink-soft)] hover:bg-[#E8EDFF] hover:text-[var(--cobalt)]"
-                }`}
-              >
-                {k.label}
-              </button>
-            ))}
-            <label className="ml-auto flex cursor-pointer items-center gap-2 text-[12px] font-semibold text-[var(--ink-soft)]">
-              <input
-                type="checkbox"
-                checked={openOnly}
-                onChange={(e) => setOpenOnly(e.target.checked)}
-                className="h-4 w-4 accent-[var(--cobalt)]"
-              />
+          <div className="flex flex-wrap items-center gap-3">
+            <div
+              role="group"
+              aria-label="Opportunity type"
+              className="flex max-w-full gap-0.5 overflow-x-auto rounded-[10px] bg-[var(--surface)] p-1"
+            >
+              {KINDS.map((k) => {
+                const active = kind === k.value;
+                return (
+                  <button
+                    key={k.value}
+                    aria-pressed={active}
+                    onClick={() => change("kind", k.value)}
+                    className={`shrink-0 rounded-[7px] px-3 py-1.5 text-[14px] font-semibold transition ${
+                      active
+                        ? "bg-white text-[var(--ink)] shadow-[0_1px_3px_rgba(11,18,32,0.12)]"
+                        : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
+                    }`}
+                  >
+                    {k.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <label className="ml-auto flex cursor-pointer select-none items-center gap-2.5 text-[14px] font-semibold text-[var(--ink-soft)]">
+              <span className="relative inline-flex">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={openOnly}
+                  onChange={(e) => change("open", e.target.checked ? "" : "all")}
+                  className="peer sr-only"
+                />
+                <span className="h-5 w-9 rounded-full bg-[rgba(11,18,32,0.18)] transition peer-checked:bg-[var(--cobalt)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--cobalt)]" />
+                <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition peer-checked:translate-x-4" />
+              </span>
               Open only
             </label>
           </div>
@@ -156,35 +181,57 @@ export default function OpportunityExplorer({
       </div>
 
       <div className="mt-6 flex items-center justify-between gap-3">
-        <p className="text-[13.5px] font-semibold text-[var(--ink-soft)]">
-          <span className="font-black text-[var(--ink)]">{results.length}</span>{" "}
-          {results.length === 1 ? "opportunity" : "opportunities"}
+        <p className="text-[15px] text-[var(--ink-soft)]" aria-live="polite">
+          <span className="font-bold text-[var(--ink)]">{count}</span>{" "}
+          {count === 1 ? "opportunity" : "opportunities"}
           {q && <> for “{q}”</>}
         </p>
         {hasFilters && (
-          <button onClick={reset} className="text-[12.5px] font-bold text-[var(--cobalt)] hover:underline">
+          <button onClick={reset} className="btn btn-quiet btn-sm">
+            <X size={14} aria-hidden="true" />
             Clear filters
           </button>
         )}
       </div>
 
-      {results.length === 0 ? (
-        <div className="card mt-6 p-12 text-center">
-          <p className="text-4xl">🔎</p>
-          <h3 className="mt-3 text-xl font-black">Nothing matches yet</h3>
-          <p className="mx-auto mt-2 max-w-sm text-sm text-[var(--ink-soft)]">
-            Try removing a filter, searching a provider name, or ask Pulse which scholarships are open.
-          </p>
-          <button onClick={reset} className="btn btn-primary mt-5">
-            Reset filters
-          </button>
-        </div>
+      {opportunities.length === 0 ? (
+        <EmptyState
+          icon={SearchX}
+          title="Nothing matches yet"
+          className="mt-5"
+          action={
+            <button onClick={reset} className="btn btn-primary">
+              Reset filters
+            </button>
+          }
+        >
+          Try removing a filter or searching a provider name, or ask Pulse which scholarships are open.
+        </EmptyState>
       ) : (
         <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {results.map((op) => (
+          {opportunities.map((op) => (
             <OpportunityCard key={op.id} op={op} />
           ))}
         </div>
+      )}
+      {(previous || next) && (
+        <nav aria-label="Opportunity pages" className="mt-8 flex items-center justify-center gap-4">
+          <button
+            className="btn btn-primary disabled:opacity-50"
+            disabled={pending || !previous || page === 1}
+            onClick={() => change("page", String(page - 1))}
+          >
+            Previous
+          </button>
+          <span aria-live="polite">Page {page}</span>
+          <button
+            className="btn btn-primary disabled:opacity-50"
+            disabled={pending || !next}
+            onClick={() => change("page", String(page + 1))}
+          >
+            Next
+          </button>
+        </nav>
       )}
     </div>
   );
