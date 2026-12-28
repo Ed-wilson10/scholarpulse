@@ -22,6 +22,7 @@ import { postChat } from "@/lib/api";
 import type { ChatMatch, ChatResponse } from "@/lib/types";
 import Markdown, { toPlainText } from "./chat/Markdown";
 import MatchCard from "./chat/MatchCard";
+import { LogoMark } from "./ui/Logo";
 
 type Msg = {
   id: string;
@@ -46,19 +47,9 @@ const STARTERS: { icon: LucideIcon; title: string; question: string }[] = [
 const uid = () => Math.random().toString(36).slice(2, 10);
 const timeOf = (ts: number) => new Date(ts).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
-/** Pulse brand mark: a small pulse line, matching the site logo. */
+/** Keep assistant branding consistent with the supplied site logo. */
 function PulseMark({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M2.5 12.5h4l2-5 3.5 10 2.5-7 1.5 2h5.5"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  return <LogoMark size={size} className="rounded-sm bg-white p-px" />;
 }
 
 function BotAvatar() {
