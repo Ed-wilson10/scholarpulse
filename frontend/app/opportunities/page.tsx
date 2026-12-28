@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { fetchOpportunityPage } from "@/lib/opportunity-page";
 import type { Opportunity, Paginated } from "@/lib/types";
+import { opportunityPage } from "@/lib/pagination";
 import { Sparkles } from "lucide-react";
 import OpportunityExplorer from "@/components/OpportunityExplorer";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
@@ -56,8 +57,7 @@ function buildApiParams(params: RawSearchParams): URLSearchParams {
 
   if (first(params.open) !== "all") api.set("open", "open");
 
-  const page = first(params.page).trim();
-  if (/^[1-9]\d*$/.test(page)) api.set("page", page);
+  api.set("page", String(opportunityPage(first(params.page))));
 
   return api;
 }
