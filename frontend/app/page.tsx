@@ -1,10 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
-  BellRing,
   Briefcase,
-  Check,
   ClipboardCheck,
   Code2,
   Database,
@@ -14,6 +11,8 @@ import {
   Plane,
   SlidersHorizontal,
   Sparkles,
+  Search,
+  Globe2,
 } from "lucide-react";
 import { fetchOpportunitiesServer } from "@/lib/api";
 import OpportunityCard from "@/components/OpportunityCard";
@@ -21,6 +20,7 @@ import IconTile from "@/components/ui/IconTile";
 import SectionHeader from "@/components/ui/SectionHeader";
 import EmptyState from "@/components/ui/EmptyState";
 import AskPulseButton from "@/components/AskPulseButton";
+import HeroCarousel from "@/components/HeroCarousel";
 
 export const dynamic = "force-dynamic";
 
@@ -101,82 +101,52 @@ export default async function HomePage() {
   const showcase = (featured.length ? featured : latest).slice(0, 6);
   const newest = latest.slice(0, 3);
   const openCount = latest.filter((o) => o.is_open).length;
-  const closingSoon = latest
-    .filter((o) => o.is_open && o.days_left !== null && o.days_left >= 0)
-    .sort((a, b) => (a.days_left ?? 0) - (b.days_left ?? 0))[0];
 
   return (
     <>
       {/* ---------------- HERO ---------------- */}
-      <section className="relative overflow-hidden border-b border-[var(--line)]">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.5] [background-image:radial-gradient(rgba(11,18,32,0.07)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
-          aria-hidden="true"
-        />
-        <div className="container-x relative grid items-center gap-12 pb-20 pt-14 lg:grid-cols-[1.05fr_0.95fr] lg:pb-24 lg:pt-20">
-          <div>
-            <span className="badge badge-outline !rounded-full !px-3 !py-1.5">
-              For university students in Ghana, Levels 100 to 400
-            </span>
-
-            <h1 className="mt-6 text-[40px] font-bold leading-[1.04] tracking-[-0.03em] sm:text-[54px] lg:text-[60px]">
-              Every scholarship and opportunity,{" "}
-              <span className="text-[var(--cobalt)]">in one place.</span>
-            </h1>
-
-            <p className="lead mt-6 max-w-[520px]">
-              Scholarships, exchange programs, free tech training and graduate roles, collected,
-              organised so you know where to start. Always confirm details with the official provider.
+      <section className="relative min-h-[620px] overflow-hidden bg-[var(--ink)] text-white" aria-label="Find your next opportunity">
+        <HeroCarousel />
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(11,18,32,0.88)_0%,rgba(11,18,32,0.65)_52%,rgba(11,18,32,0.22)_100%)]" aria-hidden="true" />
+        <div className="container-x pointer-events-none relative flex min-h-[620px] items-center py-16 pb-24 lg:py-20 lg:pb-24">
+          <div className="pointer-events-auto w-full max-w-[650px]">
+            <p className="text-[12px] font-bold uppercase tracking-[0.15em] text-emerald-200">
+              Scholarships · Exchanges · Academic opportunities
             </p>
-
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link href="/opportunities" className="btn btn-primary btn-lg">
-                Explore opportunities
-                <ArrowRight size={17} aria-hidden="true" />
-              </Link>
-              <Link href="/register" className="btn btn-ghost btn-lg">
-                Create a free account
-              </Link>
-            </div>
-
-            <ul className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 text-[14px] font-medium text-[var(--ink-soft)]">
-              {["Save opportunities", "Document checklists", "Free, always"].map((t) => (
-                <li key={t} className="flex items-center gap-2">
-                  <Check size={16} className="text-[var(--success)]" strokeWidth={2.5} aria-hidden="true" />
-                  {t}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="relative mx-auto w-full max-w-[500px]">
-            <div className="relative aspect-[4/4.4] overflow-hidden rounded-[20px] bg-[var(--surface)] shadow-[0_30px_70px_rgba(11,18,32,0.18)]">
-              <Image
-                src="https://images.unsplash.com/photo-1543269865-cbf427effbad?auto=format&fit=crop&w=1400&q=85"
-                alt="University students studying together"
-                fill
-                priority
-                unoptimized
-                sizes="(max-width: 1024px) 90vw, 500px"
-                className="object-cover"
+            <h1 className="mt-5 text-[43px] font-bold leading-[0.98] tracking-[-0.035em] sm:text-[58px] lg:text-[68px]">
+              Find the right<br />
+              <span className="text-blue-300">scholarship</span> for<br />
+              your future
+            </h1>
+            <p className="mt-6 max-w-[520px] text-[16px] leading-relaxed text-white/85">
+              Explore scholarships, exchange programs and academic opportunities worldwide.
+              For university students in Ghana, Levels 100 to 400.
+            </p>
+            <form action="/opportunities" method="get" role="search" aria-label="Search opportunities from homepage" className="mt-8 flex max-w-[520px] items-center rounded-full bg-white p-1.5 text-[var(--ink)] shadow-[0_18px_50px_rgba(0,0,0,0.24)]">
+              <Search size={20} className="ml-3 shrink-0 text-[var(--ink-soft)]" aria-hidden="true" />
+              <input
+                name="q"
+                type="search"
+                placeholder="Search scholarships..."
+                aria-label="Search scholarships"
+                className="min-w-0 flex-1 rounded-full bg-transparent px-3 py-3 text-[14px] outline-none placeholder:text-[var(--ink-soft)]"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0b1220]/50 via-transparent to-transparent" />
+              <button type="submit" aria-label="Search" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--cobalt)] text-white transition hover:bg-[var(--cobalt-deep)]">
+                <ArrowRight size={20} aria-hidden="true" />
+              </button>
+            </form>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {[
+                { icon: GraduationCap, label: "Scholarships", href: "/opportunities?kind=scholarship" },
+                { icon: Globe2, label: "Exchange programs", href: "/opportunities?kind=exchange" },
+                { icon: GraduationCap, label: "Masters", href: "/opportunities?study=masters" },
+                { icon: Library, label: "Undergraduate", href: "/opportunities?study=undergraduate" },
+              ].map(({ icon: Icon, label, href }) => (
+                <Link key={label} href={href} className="inline-flex items-center gap-2 rounded-full border border-white/40 bg-black/20 px-3.5 py-2 text-[12px] font-semibold text-white transition hover:bg-black/40">
+                  <Icon size={15} aria-hidden="true" />{label}
+                </Link>
+              ))}
             </div>
-
-            {closingSoon && (
-              <Link
-                href={`/opportunities/${closingSoon.slug}`}
-                className="card absolute inset-x-4 -bottom-6 flex items-center gap-3.5 p-4 transition hover:border-[var(--line-strong)] sm:inset-x-auto sm:-left-6 sm:max-w-[330px]"
-              >
-                <IconTile icon={BellRing} tone="warning" />
-                <div className="min-w-0">
-                  <p className="text-[12.5px] font-semibold text-[var(--warning)]">
-                    Closing in {closingSoon.days_left} days
-                  </p>
-                  <p className="truncate text-[15px] font-bold">{closingSoon.title}</p>
-                </div>
-              </Link>
-            )}
           </div>
         </div>
       </section>

@@ -10,8 +10,9 @@ export function LogoMark({ size = 34, className = "" }: { size?: number; classNa
       aria-hidden="true"
     >
       <rect width="32" height="32" rx="9" fill="var(--cobalt)" />
-      <path d="m7 10 9-4 9 4-9 4-9-4Z" fill="white" />
-      <path d="M11 13v3c3 2 7 2 10 0v-3M25 10v7" stroke="white" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M11 12v4c3 2 7 2 10 0v-4" fill="#111827" stroke="#BFDBFE" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="m7 10 9-4 9 4-9 4-9-4Z" fill="#111827" stroke="#BFDBFE" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="m16 10 8 1v6m-1 2 1-2 1 2" stroke="#FBBF24" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
       <path
         d="M5 23h6l2-4 4 8 3-6 2 2h5"
         stroke="white"
