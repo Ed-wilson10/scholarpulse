@@ -64,6 +64,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Pagination regression tests
+        run: node --test tests/pagination.test.mjs
+
       - name: Build
         run: npm run build
         env:

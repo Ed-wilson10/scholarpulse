@@ -1,5 +1,7 @@
 "use client";
 
+import { Sparkles } from "lucide-react";
+
 export default function AskPulseButton({
   question,
   className = "btn btn-ghost w-full",
@@ -16,7 +18,8 @@ export default function AskPulseButton({
         window.dispatchEvent(new CustomEvent("sp-ask", { detail: { question } }));
       }}
     >
-      💬 {label}
+      <Sparkles size={16} aria-hidden="true" />
+      {label}
     </button>
   );
 }

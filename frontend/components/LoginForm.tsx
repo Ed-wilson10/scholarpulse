@@ -3,7 +3,9 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 import { login } from "@/lib/api";
+import FormError from "./ui/FormError";
 
 export default function LoginForm({ next }: { next: string }) {
   const router = useRouter();
@@ -56,17 +58,14 @@ export default function LoginForm({ next }: { next: string }) {
         />
       </div>
 
-      {error && (
-        <p className="rounded-xl bg-[#FFE9E3] px-4 py-3 text-[12.5px] font-semibold text-[#C2410C]">
-          {error}
-        </p>
-      )}
+      <FormError message={error} />
 
-      <button type="submit" disabled={busy} className="btn btn-primary w-full !py-3.5">
+      <button type="submit" disabled={busy} className="btn btn-primary btn-lg w-full">
+        {busy && <Loader2 size={17} className="motion-safe:animate-spin" aria-hidden="true" />}
         {busy ? "Logging in…" : "Log in"}
       </button>
 
-      <p className="text-center text-[11.5px] text-[var(--ink-soft)]">
+      <p className="text-center text-[13px] text-[var(--ink-soft)]">
         Team member? Log in with your staff account to open the admin portal.
       </p>
     </form>
