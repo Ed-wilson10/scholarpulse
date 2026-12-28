@@ -75,7 +75,11 @@ class OpportunityViewSet(viewsets.ReadOnlyModelViewSet):
                 | Q(pk__in=matching_tag_ids)
             )
         if openness == "open":
-            qs = qs.filter(deadline__gte=timezone.localdate())
+            # Listings without a deadline are always open (rolling), matching
+            # Opportunity.is_open; only expired deadlines are excluded.
+            qs = qs.filter(
+                Q(deadline__gte=timezone.localdate()) | Q(deadline__isnull=True)
+            )
         ordering = params.get("ordering")
         ordering_fields = {
             "deadline": ("deadline", "pk"),
