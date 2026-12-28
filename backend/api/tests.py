@@ -214,3 +214,57 @@ class ScholarshipApiTests(APITestCase):
         self.assertEqual(res.status_code, 201)
         again = self.client.post("/api/newsletter/", {"email": "ama@example.com"}, format="json")
         self.assertEqual(again.status_code, 200)
+
+    def test_open_filter_includes_rolling_listings_and_excludes_expired(self):
+        Opportunity.objects.create(
+            title="Rolling Exchange Program",
+            slug="rolling-exchange-program",
+            provider="Rolling Provider",
+            kind="exchange",
+            summary="An exchange with no fixed deadline.",
+            levels=["200"],
+            study_level="undergraduate",
+            funding="full",
+            deadline=None,
+            is_active=True,
+        )
+        Opportunity.objects.create(
+            title="Future Exchange Program",
+            slug="future-exchange-program",
+            provider="Future Provider",
+            kind="exchange",
+            summary="An exchange with an upcoming deadline.",
+            levels=["200"],
+            study_level="undergraduate",
+            funding="full",
+            deadline=date.today() + timedelta(days=10),
+            is_active=True,
+        )
+        Opportunity.objects.create(
+            title="Inactive Rolling Exchange",
+            slug="inactive-rolling-exchange",
+            provider="Hidden Provider",
+            kind="exchange",
+            summary="An inactive listing with no deadline.",
+            levels=["200"],
+            study_level="undergraduate",
+            funding="full",
+            deadline=None,
+            is_active=False,
+        )
+
+        listed = self.client.get("/api/opportunities/?kind=exchange")
+        self.assertEqual(listed.status_code, 200)
+        listed_by_slug = {item["slug"]: item for item in listed.json()["results"]}
+        self.assertIn("rolling-exchange-program", listed_by_slug)
+        self.assertTrue(listed_by_slug["rolling-exchange-program"]["is_open"])
+        self.assertIsNone(listed_by_slug["rolling-exchange-program"]["deadline"])
+
+        open_only = self.client.get("/api/opportunities/?kind=exchange&open=open")
+        self.assertEqual(open_only.status_code, 200)
+        open_slugs = {item["slug"] for item in open_only.json()["results"]}
+        self.assertIn("rolling-exchange-program", open_slugs)
+        self.assertIn("future-exchange-program", open_slugs)
+        self.assertNotIn("closed-exchange-program", open_slugs)
+        self.assertNotIn("inactive-rolling-exchange", open_slugs)
+        self.assertNotIn("hidden-scholarship", open_slugs)

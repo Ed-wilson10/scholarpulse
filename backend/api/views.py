@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from django.contrib.auth.models import User
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, status, viewsets
@@ -60,17 +60,38 @@ class OpportunityViewSet(viewsets.ReadOnlyModelViewSet):
             ]
             qs = qs.filter(pk__in=matching_ids)
         if q:
-            from django.db.models import Q
-
+            # JSONField text lookups are not portable across database backends,
+            # so match tags in Python before pagination.
+            matching_tag_ids = [
+                pk
+                for pk, tags in qs.values_list("pk", "tags")
+                if any(q.lower() in str(tag).lower() for tag in (tags or []))
+            ]
             qs = qs.filter(
-                Q(title__icontains=q) | Q(provider__icontains=q) | Q(summary__icontains=q)
+                Q(title__icontains=q)
+                | Q(provider__icontains=q)
+                | Q(summary__icontains=q)
+                | Q(countries__icontains=q)
+                | Q(pk__in=matching_tag_ids)
             )
         if openness == "open":
-            qs = qs.filter(deadline__gte=timezone.localdate())
+            # Listings without a deadline are always open (rolling), matching
+            # Opportunity.is_open; only expired deadlines are excluded.
+            qs = qs.filter(
+                Q(deadline__gte=timezone.localdate()) | Q(deadline__isnull=True)
+            )
         ordering = params.get("ordering")
-        if ordering in {"deadline", "-deadline", "title", "-created_at"}:
-            qs = qs.order_by(ordering)
-        return qs
+        ordering_fields = {
+            "deadline": ("deadline", "pk"),
+            "-deadline": ("-deadline", "pk"),
+            "title": ("title", "pk"),
+            "-created_at": ("-created_at", "pk"),
+        }
+        # Always append the unique primary key so tied sort values keep a
+        # stable order across pages.
+        return qs.order_by(
+            *ordering_fields.get(ordering, ("deadline", "-featured", "title", "pk"))
+        )
 
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
