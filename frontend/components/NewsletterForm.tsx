@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { ArrowRight, Check, Loader2 } from "lucide-react";
 import { subscribe } from "@/lib/api";
 
 export default function NewsletterForm() {
@@ -31,19 +32,33 @@ export default function NewsletterForm() {
             setState("idle");
           }}
           placeholder="you@example.com"
-          className="min-w-0 flex-1 rounded-full border border-white/15 bg-white/10 px-4 py-2.5 text-sm text-white placeholder:text-white/35 outline-none focus:border-[var(--amber)]"
+          className="min-w-0 flex-1 rounded-[10px] border border-white/15 bg-white/[0.06] px-3.5 py-2.5 text-[15px] text-white outline-none transition placeholder:text-white/35 focus:border-white/40"
           aria-label="Email address"
         />
         <button
           type="submit"
           disabled={state === "loading"}
-          className="rounded-full bg-[var(--amber)] px-4 py-2.5 text-[12.5px] font-black text-[#0b1220] transition hover:brightness-105 disabled:opacity-60"
+          className="btn btn-sm bg-white text-[var(--ink)] hover:bg-white/90"
+          aria-label="Subscribe"
         >
-          {state === "loading" ? "..." : "Join"}
+          {state === "loading" ? (
+            <Loader2 size={16} className="motion-safe:animate-spin" aria-hidden="true" />
+          ) : (
+            <>
+              Subscribe
+              <ArrowRight size={15} aria-hidden="true" />
+            </>
+          )}
         </button>
       </div>
-      {state === "done" && <p className="mt-2 text-xs text-[var(--mint)]">You&apos;re on the list.</p>}
-      {state === "error" && <p className="mt-2 text-xs text-[var(--coral)]">Enter a valid email address.</p>}
+      <p role="status" className="mt-2 min-h-[20px] text-[13px]">
+        {state === "done" && (
+          <span className="inline-flex items-center gap-1.5 text-emerald-300">
+            <Check size={14} aria-hidden="true" /> You&apos;re on the list.
+          </span>
+        )}
+        {state === "error" && <span className="text-orange-300">Enter a valid email address.</span>}
+      </p>
     </form>
   );
 }

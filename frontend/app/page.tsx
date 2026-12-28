@@ -1,7 +1,26 @@
 import Image from "next/image";
 import Link from "next/link";
+import {
+  ArrowRight,
+  BellRing,
+  Briefcase,
+  Check,
+  ClipboardCheck,
+  Code2,
+  Database,
+  GraduationCap,
+  Laptop,
+  Library,
+  Plane,
+  SlidersHorizontal,
+  Sparkles,
+} from "lucide-react";
 import { fetchOpportunitiesServer } from "@/lib/api";
 import OpportunityCard from "@/components/OpportunityCard";
+import IconTile from "@/components/ui/IconTile";
+import SectionHeader from "@/components/ui/SectionHeader";
+import EmptyState from "@/components/ui/EmptyState";
+import AskPulseButton from "@/components/AskPulseButton";
 
 export const dynamic = "force-dynamic";
 
@@ -9,50 +28,67 @@ const CATEGORIES = [
   {
     name: "Masters scholarships",
     desc: "Fully funded postgraduate study in Ghana, Europe, the UK and beyond.",
-    icon: "🎓",
-    color: "#2350FF",
-    tint: "#E8EDFF",
+    icon: GraduationCap,
     href: "/opportunities?study=masters",
   },
   {
     name: "Undergraduate funding",
     desc: "Tuition and maintenance support while you finish your first degree.",
-    icon: "📚",
-    color: "#FF5A36",
-    tint: "#FFE9E3",
+    icon: Library,
     href: "/opportunities?study=undergraduate",
   },
   {
     name: "Exchange programs",
     desc: "A semester or a summer studying abroad, with travel covered.",
-    icon: "✈️",
-    color: "#059669",
-    tint: "#E3FBF3",
+    icon: Plane,
     href: "/opportunities?kind=exchange",
   },
   {
     name: "Tech training",
     desc: "AWS re/Start, ALX, Google and other free skills programs.",
-    icon: "💻",
-    color: "#7C3AED",
-    tint: "#F0E8FF",
+    icon: Code2,
     href: "/opportunities?kind=tech",
   },
   {
     name: "Graduate roles",
     desc: "Trainee schemes and graduate programs that hire final-year students.",
-    icon: "💼",
-    color: "#B45309",
-    tint: "#FFF4DC",
-    href: "/opportunities?kind=linkedin",
+    icon: Briefcase,
+    href: "/opportunities?kind=graduate",
   },
   {
     name: "Internships",
     desc: "Paid internships at global tech companies, remote or on site.",
-    icon: "🧑‍💻",
-    color: "#0369A1",
-    tint: "#E4F6FF",
+    icon: Laptop,
     href: "/opportunities?kind=internship",
+  },
+];
+
+const PROVIDERS = [
+  "Mastercard Foundation",
+  "Commonwealth",
+  "DAAD",
+  "Erasmus Mundus",
+  "AWS re/Start",
+  "AmaliTech",
+  "ALX Africa",
+  "Fulbright",
+];
+
+const STEPS = [
+  {
+    icon: SlidersHorizontal,
+    t: "Filter to what fits you",
+    d: "Choose your level, study type and funding preference. The results update instantly.",
+  },
+  {
+    icon: ClipboardCheck,
+    t: "Check documents and deadline",
+    d: "Every listing shows what to prepare and how many days are left before it closes.",
+  },
+  {
+    icon: Sparkles,
+    t: "Ask Pulse when you are unsure",
+    d: "The assistant answers scholarship questions only: types, documents, deadlines and eligibility.",
   },
 ];
 
@@ -64,211 +100,158 @@ export default async function HomePage() {
 
   const showcase = (featured.length ? featured : latest).slice(0, 6);
   const newest = latest.slice(0, 3);
+  const openCount = latest.filter((o) => o.is_open).length;
+  const closingSoon = latest
+    .filter((o) => o.is_open && o.days_left !== null && o.days_left >= 0)
+    .sort((a, b) => (a.days_left ?? 0) - (b.days_left ?? 0))[0];
 
   return (
     <>
       {/* ---------------- HERO ---------------- */}
-      <section className="relative overflow-hidden">
-        <div className="hero-blob left-[-140px] top-[-80px] h-[420px] w-[420px] bg-[#FFD166]" />
-        <div className="hero-blob right-[-120px] top-[60px] h-[380px] w-[380px] bg-[#7C3AED]/40" />
-        <div className="hero-blob bottom-[-160px] left-[35%] h-[360px] w-[360px] bg-[#05C793]/30" />
-
-        <div className="container-x relative grid items-center gap-12 pb-20 pt-12 lg:grid-cols-[1.05fr_0.95fr] lg:pb-28 lg:pt-16">
+      <section className="relative overflow-hidden border-b border-[var(--line)]">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.5] [background-image:radial-gradient(rgba(11,18,32,0.07)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
+          aria-hidden="true"
+        />
+        <div className="container-x relative grid items-center gap-12 pb-20 pt-14 lg:grid-cols-[1.05fr_0.95fr] lg:pb-24 lg:pt-20">
           <div>
-            <span className="pill border border-[var(--ink)]/10 bg-white text-[var(--ink)] shadow-sm">
-              <span className="h-2 w-2 rounded-full bg-[var(--mint)]" />
-              Built for university students in Ghana · Levels 100–400
+            <span className="badge badge-outline !rounded-full !px-3 !py-1.5">
+              For university students in Ghana, Levels 100 to 400
             </span>
 
-            <h1 className="mt-5 text-[42px] font-black leading-[0.98] tracking-[-0.045em] sm:text-[56px] lg:text-[64px]">
-              Your next big
-              <br />
-              <span className="relative inline-block">
-                <span className="relative z-10">opportunity</span>
-                <span className="absolute inset-x-0 bottom-1 z-0 h-[38%] rounded-sm bg-[var(--amber)]/70" />
-              </span>{" "}
-              is
-              <br />
-              one click away.
+            <h1 className="mt-6 text-[40px] font-bold leading-[1.04] tracking-[-0.03em] sm:text-[54px] lg:text-[60px]">
+              Every scholarship and opportunity,{" "}
+              <span className="text-[var(--cobalt)]">in one place.</span>
             </h1>
 
-            <p className="mt-6 max-w-[520px] text-[16px] leading-relaxed text-[var(--ink-soft)]">
-              Scholarships, exchange programs, free tech training and graduate roles — collected,
-              checked and organised in one place. No noise, no dead links, no guessing where to start.
+            <p className="lead mt-6 max-w-[520px]">
+              Scholarships, exchange programs, free tech training and graduate roles, collected,
+              organised so you know where to start. Always confirm details with the official provider.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link href="/opportunities" className="btn btn-primary !px-7 !py-4 !text-[14.5px]">
-                Explore opportunities →
+              <Link href="/opportunities" className="btn btn-primary btn-lg">
+                Explore opportunities
+                <ArrowRight size={17} aria-hidden="true" />
               </Link>
-              <Link href="/register" className="btn btn-ghost !px-7 !py-4 !text-[14.5px]">
+              <Link href="/register" className="btn btn-ghost btn-lg">
                 Create a free account
               </Link>
             </div>
 
-            <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-3 text-[12.5px] font-semibold text-[var(--ink-soft)]">
-              <span className="flex items-center gap-2">
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-[#E3FBF3] text-[11px]">✓</span>
-                Deadline reminders by email
-              </span>
-              <span className="flex items-center gap-2">
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-[#E8EDFF] text-[11px]">✓</span>
-                Document checklists
-              </span>
-              <span className="flex items-center gap-2">
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-[#FFF4DC] text-[11px]">✓</span>
-                Free, always
-              </span>
-            </div>
+            <ul className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 text-[14px] font-medium text-[var(--ink-soft)]">
+              {["Save opportunities", "Document checklists", "Free, always"].map((t) => (
+                <li key={t} className="flex items-center gap-2">
+                  <Check size={16} className="text-[var(--success)]" strokeWidth={2.5} aria-hidden="true" />
+                  {t}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <div className="relative mx-auto w-full max-w-[520px]">
-            <div className="relative aspect-[4/4.5] overflow-hidden rounded-[32px] border-[6px] border-white bg-[#E8EDFF] shadow-[0_35px_90px_rgba(11,18,32,0.22)]">
+          <div className="relative mx-auto w-full max-w-[500px]">
+            <div className="relative aspect-[4/4.4] overflow-hidden rounded-[20px] bg-[var(--surface)] shadow-[0_30px_70px_rgba(11,18,32,0.18)]">
               <Image
                 src="https://images.unsplash.com/photo-1543269865-cbf427effbad?auto=format&fit=crop&w=1400&q=85"
-                alt="University students laughing together while studying"
+                alt="University students studying together"
                 fill
                 priority
                 unoptimized
-                sizes="(max-width: 1024px) 90vw, 520px"
+                sizes="(max-width: 1024px) 90vw, 500px"
                 className="object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0b1220]/55 via-transparent to-transparent" />
-              <div className="absolute inset-x-4 bottom-4 rounded-2xl border border-white/25 bg-white/15 p-4 backdrop-blur-md">
-                <p className="text-[11px] font-black uppercase tracking-[0.16em] text-white/70">
-                  This week&apos;s focus
-                </p>
-                <p className="mt-1 text-[15px] font-extrabold leading-snug text-white">
-                  Fully funded masters deadlines are landing. Check yours before December.
-                </p>
-              </div>
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0b1220]/50 via-transparent to-transparent" />
             </div>
 
-            <div className="floaty absolute -left-5 top-8 hidden rounded-2xl border border-[var(--line)] bg-white p-3.5 shadow-xl sm:block">
-              <p className="text-[10px] font-black uppercase tracking-[0.12em] text-[var(--ink-soft)]">
-                Level 300?
-              </p>
-              <p className="mt-1 text-[13px] font-extrabold">Exchange programs are open</p>
-              <p className="mt-1 text-[11px] font-semibold text-[var(--mint)]">Global UGRAD · Erasmus+</p>
-            </div>
-
-            <div className="absolute -right-3 bottom-24 hidden rounded-2xl border border-[var(--line)] bg-white p-3.5 shadow-xl sm:block">
-              <div className="flex items-center gap-2.5">
-                <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#FFE9E3] text-lg">⏰</span>
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.12em] text-[var(--ink-soft)]">
-                    Closing soon
+            {closingSoon && (
+              <Link
+                href={`/opportunities/${closingSoon.slug}`}
+                className="card absolute inset-x-4 -bottom-6 flex items-center gap-3.5 p-4 transition hover:border-[var(--line-strong)] sm:inset-x-auto sm:-left-6 sm:max-w-[330px]"
+              >
+                <IconTile icon={BellRing} tone="warning" />
+                <div className="min-w-0">
+                  <p className="text-[12.5px] font-semibold text-[var(--warning)]">
+                    Closing in {closingSoon.days_left} days
                   </p>
-                  <p className="text-[13px] font-extrabold">{showcase[0]?.days_left ?? "—"} days left</p>
+                  <p className="truncate text-[15px] font-bold">{closingSoon.title}</p>
                 </div>
-              </div>
-            </div>
+              </Link>
+            )}
           </div>
         </div>
       </section>
 
-      {/* ---------------- PROVIDER MARQUEE ---------------- */}
-      <section className="border-y border-[var(--line)] bg-[var(--ink)] py-4 text-white">
-        <div className="overflow-hidden">
-          <div className="marquee-track gap-10">
-            {[0, 1].map((copy) => (
-              <div key={copy} className="flex shrink-0 items-center gap-10">
-                {[
-                  "Mastercard Foundation",
-                  "Commonwealth Scholarships",
-                  "DAAD",
-                  "Erasmus Mundus",
-                  "AWS re/Start",
-                  "AmaliTech",
-                  "ALX Africa",
-                  "Fulbright",
-                  "Mandela Rhodes",
-                  "Global UGRAD",
-                ].map((name) => (
-                  <span
-                    key={`${copy}-${name}`}
-                    className="whitespace-nowrap text-[12px] font-black uppercase tracking-[0.18em] text-white/45"
-                  >
-                    {name} <span className="ml-10 text-[var(--amber)]">✦</span>
-                  </span>
-                ))}
-              </div>
-            ))}
+      {/* ---------------- PROVIDERS + STATS ---------------- */}
+      <section className="border-b border-[var(--line)] bg-white">
+        <div className="container-x flex flex-col gap-6 py-8 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex shrink-0 items-center gap-8">
+            <div>
+              <p className="text-[26px] font-bold leading-none tracking-tight">{openCount || "—"}</p>
+              <p className="mt-1 text-[13px] text-[var(--muted)]">Open right now</p>
+            </div>
+            <div className="h-10 w-px bg-[var(--line)]" />
+            <div>
+              <p className="text-[26px] font-bold leading-none tracking-tight">100–400</p>
+              <p className="mt-1 text-[13px] text-[var(--muted)]">Levels covered</p>
+            </div>
+          </div>
+          <div>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
+              Programs we track
+            </p>
+            <ul className="mt-2.5 flex flex-wrap gap-x-6 gap-y-2">
+              {PROVIDERS.map((name) => (
+                <li key={name} className="text-[15px] font-semibold text-[var(--ink-soft)]">
+                  {name}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
 
       {/* ---------------- CATEGORIES ---------------- */}
       <section className="container-x py-20">
-        <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
-          <div className="max-w-xl">
-            <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[var(--cobalt)]">
-              Pick your lane
-            </p>
-            <h2 className="mt-2 text-[34px] font-black leading-[1.05] sm:text-[42px]">
-              Everything a student needs, sorted by what you actually want.
-            </h2>
-          </div>
-          <Link href="/opportunities" className="btn btn-ghost shrink-0">
-            Browse all →
-          </Link>
-        </div>
+        <SectionHeader
+          eyebrow="Browse by goal"
+          title="Find what fits where you are in your degree."
+          action={{ href: "/opportunities", label: "Browse all" }}
+        />
 
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {CATEGORIES.map((c) => (
-            <Link
-              key={c.name}
-              href={c.href}
-              className="group relative overflow-hidden rounded-3xl border border-[var(--line)] p-6 transition duration-200 hover:-translate-y-1 hover:shadow-[0_22px_50px_rgba(11,18,32,0.1)]"
-              style={{ background: c.tint }}
-            >
-              <span
-                className="grid h-12 w-12 place-items-center rounded-2xl text-[22px] shadow-sm"
-                style={{ background: c.color }}
-              >
-                {c.icon}
-              </span>
-              <h3 className="mt-5 text-[19px] font-black leading-tight">{c.name}</h3>
-              <p className="mt-2 max-w-[280px] text-[13px] leading-relaxed text-[var(--ink-soft)]">{c.desc}</p>
-              <span
-                className="mt-5 inline-flex items-center gap-1.5 text-[12.5px] font-black"
-                style={{ color: c.color }}
-              >
-                See what&apos;s open
-                <span className="transition group-hover:translate-x-1">→</span>
-              </span>
+            <Link key={c.name} href={c.href} className="card card-hover group flex gap-4 p-5">
+              <IconTile icon={c.icon} />
+              <div className="min-w-0">
+                <h3 className="flex items-center gap-1.5 text-[17px] font-bold leading-tight">
+                  {c.name}
+                  <ArrowRight
+                    size={15}
+                    className="text-[var(--muted)] opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100"
+                    aria-hidden="true"
+                  />
+                </h3>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-[var(--ink-soft)]">{c.desc}</p>
+              </div>
             </Link>
           ))}
         </div>
       </section>
 
       {/* ---------------- FEATURED GRID ---------------- */}
-      <section className="bg-white/60 py-20">
+      <section className="border-y border-[var(--line)] bg-white py-20">
         <div className="container-x">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[var(--coral)]">
-                Handpicked this week
-              </p>
-              <h2 className="mt-2 text-[34px] font-black leading-[1.05] sm:text-[42px]">
-                Featured opportunities
-              </h2>
-              <p className="mt-3 max-w-lg text-[14px] text-[var(--ink-soft)]">
-                Verified programs with real deadlines. Tap a card for the full document checklist and
-                official link.
-              </p>
-            </div>
-            <Link href="/opportunities" className="btn btn-ghost shrink-0">
-              Browse all →
-            </Link>
-          </div>
+          <SectionHeader
+            eyebrow="Featured"
+            title="Handpicked opportunities"
+            description="Explore document checklists and official links. Demo deadlines are placeholders; confirm dates with each provider."
+            action={{ href: "/opportunities", label: "Browse all" }}
+          />
 
           {showcase.length === 0 ? (
-            <div className="card mt-10 p-10 text-center">
-              <p className="text-sm text-[var(--ink-soft)]">
-                The opportunity database is empty right now. Start the backend and run the seed command.
-              </p>
-            </div>
+            <EmptyState icon={Database} title="No opportunities yet" className="mt-10">
+              The opportunity database is empty right now. Start the backend and run the seed command.
+            </EmptyState>
           ) : (
             <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {showcase.map((op) => (
@@ -281,103 +264,100 @@ export default async function HomePage() {
 
       {/* ---------------- HOW IT WORKS ---------------- */}
       <section className="container-x py-20">
-        <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+        <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <div>
-            <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[var(--violet)]">
-              No stress, no confusion
-            </p>
-            <h2 className="mt-2 text-[34px] font-black leading-[1.05] sm:text-[42px]">
-              Three steps from “where do I start?” to “I applied.”
-            </h2>
-            <p className="mt-4 max-w-md text-[14.5px] leading-relaxed text-[var(--ink-soft)]">
+            <p className="eyebrow">How it works</p>
+            <h2 className="section-title mt-2">From “where do I start?” to “I applied.”</h2>
+            <p className="lead mt-4 max-w-md !text-[16px]">
               Most students miss opportunities because the information is scattered. ScholarPulse keeps
               the deadline, the documents and the official link on one page.
             </p>
-            <Link href="/register" className="btn btn-coral mt-7">
+            <Link href="/register" className="btn btn-dark mt-7">
               Start with a free account
+              <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="space-y-3.5">
-            {[
-              {
-                n: "01",
-                t: "Pick a filter that fits you",
-                d: "Choose your level, study type and funding preference. The grid updates instantly.",
-                color: "#2350FF",
-              },
-              {
-                n: "02",
-                t: "Check the documents and deadline",
-                d: "Every listing shows what to prepare and how many days are left before it closes.",
-                color: "#FF5A36",
-              },
-              {
-                n: "03",
-                t: "Ask Pulse when you are unsure",
-                d: "The assistant answers scholarship questions only — types, documents, deadlines, eligibility.",
-                color: "#059669",
-              },
-            ].map((s) => (
-              <div key={s.n} className="card flex items-start gap-5 p-5">
-                <span
-                  className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-[14px] font-black text-white"
-                  style={{ background: s.color }}
-                >
-                  {s.n}
-                </span>
+          <ol className="relative space-y-3">
+            {STEPS.map((s, i) => (
+              <li key={s.t} className="card flex items-start gap-4 p-5">
+                <IconTile icon={s.icon} />
                 <div>
-                  <h3 className="text-[16px] font-extrabold">{s.t}</h3>
-                  <p className="mt-1 text-[13px] leading-relaxed text-[var(--ink-soft)]">{s.d}</p>
+                  <p className="text-[12.5px] font-semibold text-[var(--muted)]">Step {i + 1}</p>
+                  <h3 className="mt-0.5 text-[17px] font-bold">{s.t}</h3>
+                  <p className="mt-1 text-[15px] leading-relaxed text-[var(--ink-soft)]">{s.d}</p>
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       </section>
 
       {/* ---------------- CHATBOT CALLOUT ---------------- */}
       <section className="container-x pb-20">
         <div className="relative overflow-hidden rounded-[36px] bg-[var(--ink)] px-6 py-14 text-white sm:px-12">
-          <div className="hero-blob right-[-60px] top-[-100px] h-[320px] w-[320px] bg-[#2350FF]" />
-          <div className="hero-blob bottom-[-120px] left-[20%] h-[280px] w-[280px] bg-[#FF5A36]/70" />
+          <div className="pointer-events-none absolute right-[-60px] top-[-100px] h-80 w-80 rounded-full bg-[#2350FF] opacity-40 blur-[80px]" aria-hidden="true" />
+          <div className="pointer-events-none absolute bottom-[-120px] left-[20%] h-72 w-72 rounded-full bg-[#FF5A36]/70 opacity-40 blur-[80px]" aria-hidden="true" />
           <div className="relative grid gap-10 lg:grid-cols-2 lg:items-center">
             <div>
-              <span className="pill bg-[var(--mint)] text-[#0b1220]">AI assistant · in scope only</span>
-              <h2 className="mt-4 text-[32px] font-black leading-[1.05] sm:text-[40px]">
-                Stuck on a question? Ask Pulse.
-              </h2>
-              <p className="mt-4 max-w-md text-[14.5px] leading-relaxed text-white/65">
-                A small, focused chatbot that only talks about scholarships. It knows your live
-                opportunity database — so when a deadline changes, its answers change too.
+              <span className="badge !rounded-full bg-white/10 !px-3 !py-1.5 text-white/80">
+                <Sparkles size={13} aria-hidden="true" /> Pulse assistant
+              </span>
+              <h2 className="section-title mt-4">Stuck on a question? Ask Pulse.</h2>
+              <p className="mt-4 max-w-md text-[16px] leading-relaxed text-white/65">
+                A focused assistant that only talks about scholarships. It reads the live opportunity
+                database, so when a deadline changes, its answers change too.
               </p>
               <div className="mt-6 flex flex-wrap gap-2">
-                {["Scholarship types", "Documents needed", "Deadlines", "Eligibility"].map((t) => (
-                  <span key={t} className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[12px] font-semibold text-white/75">
-                    {t}
+                {["Scholarship types", "Documents needed", "Deadlines", "Eligibility"].map((topic) => (
+                  <span key={topic} className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[12px] font-semibold text-white/75">
+                    {topic}
                   </span>
                 ))}
               </div>
+              <AskPulseButton
+                question="What scholarships are open for masters?"
+                label="Try Pulse now"
+                className="btn mt-7 bg-white text-[var(--ink)] hover:bg-white/90"
+              />
             </div>
 
-            <div className="rounded-3xl border border-white/15 bg-white/10 p-4 backdrop-blur-md">
-              <div className="space-y-3">
-                <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-[var(--cobalt)] px-4 py-3 text-[13px]">
+            {/* Static preview that mirrors the real chat design */}
+            <div className="rounded-3xl border border-white/15 bg-white/10 p-4 backdrop-blur-md" aria-hidden="true">
+              <div className="flex justify-end">
+                <p className="max-w-[85%] rounded-2xl rounded-br-md bg-[var(--cobalt)] px-4 py-3 text-[13px] text-white">
                   What documents do I need for a masters scholarship?
+                </p>
+              </div>
+              <div className="mt-3 flex gap-3 rounded-2xl rounded-bl-md bg-white p-4">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[var(--cobalt-tint)] text-[var(--cobalt)]">
+                  <Sparkles size={14} />
+                </span>
+                <div className="text-[14.5px] leading-relaxed text-[var(--ink-soft)]">
+                  <p>Most masters applications ask for a similar core set:</p>
+                  <ul className="mt-1.5 list-disc space-y-0.5 pl-4 marker:text-[var(--muted)]">
+                    <li>Academic transcripts</li>
+                    <li>Motivation letter and two references</li>
+                    <li>Passport and proof of English</li>
+                  </ul>
+                  <div className="mt-3 flex items-center gap-2.5 rounded-xl border border-[var(--line)] p-2.5">
+                    <span className="icon-tile icon-tile-sm">
+                      <GraduationCap size={15} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13.5px] font-semibold text-[var(--ink)]">
+                        DAAD EPOS Postgraduate Courses
+                      </span>
+                      <span className="block text-[12px] text-[var(--muted)]">DAAD Germany</span>
+                    </span>
+                    <span className="badge badge-outline">Example</span>
+                  </div>
                 </div>
-                <div className="max-w-[92%] rounded-2xl rounded-bl-md bg-white px-4 py-3 text-[13px] leading-relaxed text-[var(--ink)]">
-                  Most masters applications want transcripts, a motivation letter, two references,
-                  a passport copy and proof of English. For DAAD EPOS you also need proof of two
-                  years&apos; work experience. Want me to list the full checklist?
-                </div>
-                <div className="flex gap-2">
-                  <span className="rounded-full bg-white/12 px-3 py-1.5 text-[11px] font-semibold text-white/80">
-                    Show upcoming deadlines
-                  </span>
-                  <span className="rounded-full bg-white/12 px-3 py-1.5 text-[11px] font-semibold text-white/80">
-                    Masters only
-                  </span>
-                </div>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {["Show upcoming deadlines", "Masters only"].map((topic) => (
+                  <span key={topic} className="rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white/80">{topic}</span>
+                ))}
               </div>
             </div>
           </div>
@@ -387,20 +367,12 @@ export default async function HomePage() {
       {/* ---------------- NEWEST ---------------- */}
       {newest.length > 0 && (
         <section className="container-x pb-4">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[var(--mint)]">
-                Just added
-              </p>
-              <h2 className="mt-2 text-[30px] font-black leading-[1.05] sm:text-[36px]">
-                Fresh in the database
-              </h2>
-            </div>
-            <Link href="/opportunities?ordering=newest" className="text-[13px] font-black text-[var(--cobalt)] hover:underline">
-              See everything new →
-            </Link>
-          </div>
-          <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <SectionHeader
+            eyebrow="Just added"
+            title="New in the database"
+            action={{ href: "/opportunities?ordering=newest", label: "See everything new" }}
+          />
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {newest.map((op) => (
               <OpportunityCard key={op.id} op={op} compact />
             ))}

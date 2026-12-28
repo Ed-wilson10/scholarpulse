@@ -2,8 +2,10 @@
 
 import { useOptimistic, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { SearchX, Search, X } from "lucide-react";
 import type { Opportunity } from "@/lib/types";
 import OpportunityCard from "./OpportunityCard";
+import EmptyState from "./ui/EmptyState";
 
 const KINDS = [
   { value: "", label: "All" },
@@ -42,10 +44,6 @@ export default function OpportunityExplorer({
   count?: number;
   next?: string | null;
   previous?: string | null;
-  // Accepted until #18 switches the listings page to paginated props.
-  initialKind?: string;
-  initialStudy?: string;
-  initialQuery?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -85,8 +83,8 @@ export default function OpportunityExplorer({
   }
 
   return (
-    <div>
-      <div className="card sticky top-[84px] z-20 p-4 md:p-5">
+    <div aria-busy={pending}>
+      <div className="card sticky top-[76px] z-20 p-3.5 md:p-4">
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-3 md:flex-row">
             <form
@@ -97,12 +95,17 @@ export default function OpportunityExplorer({
                 change("q", String(new FormData(event.currentTarget).get("q")).trim());
               }}
             >
+              <Search
+                size={17}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)]"
+                aria-hidden="true"
+              />
               <input
                 key={query}
                 name="q"
                 defaultValue={q}
                 placeholder="Search scholarships, providers, countries…"
-                className="field !pr-20"
+                className="field !pl-10 !pr-20"
                 aria-label="Search opportunities"
               />
               <button className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--cobalt)]">
@@ -134,28 +137,43 @@ export default function OpportunityExplorer({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {KINDS.map((k) => (
-              <button
-                key={k.value}
-                aria-pressed={kind === k.value}
-                onClick={() => change("kind", k.value)}
-                className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition ${
-                  kind === k.value
-                    ? "bg-[var(--ink)] text-white"
-                    : "bg-[var(--cream)] text-[var(--ink-soft)] hover:bg-[#E8EDFF] hover:text-[var(--cobalt)]"
-                }`}
-              >
-                {k.label}
-              </button>
-            ))}
-            <label className="ml-auto flex cursor-pointer items-center gap-2 text-[12px] font-semibold text-[var(--ink-soft)]">
-              <input
-                type="checkbox"
-                checked={openOnly}
-                onChange={(e) => change("open", e.target.checked ? "" : "all")}
-                className="h-4 w-4 accent-[var(--cobalt)]"
-              />
+          <div className="flex flex-wrap items-center gap-3">
+            <div
+              role="group"
+              aria-label="Opportunity type"
+              className="flex max-w-full gap-0.5 overflow-x-auto rounded-[10px] bg-[var(--surface)] p-1"
+            >
+              {KINDS.map((k) => {
+                const active = kind === k.value;
+                return (
+                  <button
+                    key={k.value}
+                    aria-pressed={active}
+                    onClick={() => change("kind", k.value)}
+                    className={`shrink-0 rounded-[7px] px-3 py-1.5 text-[14px] font-semibold transition ${
+                      active
+                        ? "bg-white text-[var(--ink)] shadow-[0_1px_3px_rgba(11,18,32,0.12)]"
+                        : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
+                    }`}
+                  >
+                    {k.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <label className="ml-auto flex cursor-pointer select-none items-center gap-2.5 text-[14px] font-semibold text-[var(--ink-soft)]">
+              <span className="relative inline-flex">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={openOnly}
+                  onChange={(e) => change("open", e.target.checked ? "" : "all")}
+                  className="peer sr-only"
+                />
+                <span className="h-5 w-9 rounded-full bg-[rgba(11,18,32,0.18)] transition peer-checked:bg-[var(--cobalt)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--cobalt)]" />
+                <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition peer-checked:translate-x-4" />
+              </span>
               Open only
             </label>
           </div>
@@ -163,29 +181,32 @@ export default function OpportunityExplorer({
       </div>
 
       <div className="mt-6 flex items-center justify-between gap-3">
-        <p className="text-[13.5px] font-semibold text-[var(--ink-soft)]">
-          <span className="font-black text-[var(--ink)]">{count}</span>{" "}
+        <p className="text-[15px] text-[var(--ink-soft)]" aria-live="polite">
+          <span className="font-bold text-[var(--ink)]">{count}</span>{" "}
           {count === 1 ? "opportunity" : "opportunities"}
           {q && <> for “{q}”</>}
         </p>
         {hasFilters && (
-          <button onClick={reset} className="text-[12.5px] font-bold text-[var(--cobalt)] hover:underline">
+          <button onClick={reset} className="btn btn-quiet btn-sm">
+            <X size={14} aria-hidden="true" />
             Clear filters
           </button>
         )}
       </div>
 
       {opportunities.length === 0 ? (
-        <div className="card mt-6 p-12 text-center">
-          <p className="text-4xl">🔎</p>
-          <h3 className="mt-3 text-xl font-black">Nothing matches yet</h3>
-          <p className="mx-auto mt-2 max-w-sm text-sm text-[var(--ink-soft)]">
-            Try removing a filter, searching a provider name, or ask Pulse which scholarships are open.
-          </p>
-          <button onClick={reset} className="btn btn-primary mt-5">
-            Reset filters
-          </button>
-        </div>
+        <EmptyState
+          icon={SearchX}
+          title="Nothing matches yet"
+          className="mt-5"
+          action={
+            <button onClick={reset} className="btn btn-primary">
+              Reset filters
+            </button>
+          }
+        >
+          Try removing a filter or searching a provider name, or ask Pulse which scholarships are open.
+        </EmptyState>
       ) : (
         <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {opportunities.map((op) => (
