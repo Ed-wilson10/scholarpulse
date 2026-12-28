@@ -3,6 +3,7 @@
 import { useOptimistic, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { Opportunity } from "@/lib/types";
+import { opportunityPage } from "@/lib/pagination";
 import OpportunityCard from "./OpportunityCard";
 
 const KINDS = [
@@ -60,8 +61,7 @@ export default function OpportunityExplorer({
   const openOnly = params.get("open") !== "all";
   const q = params.get("q") || "";
   const sort = params.get("ordering") || "deadline";
-  const number = Number(params.get("page"));
-  const page = Number.isSafeInteger(number) && number > 0 ? number : 1;
+  const page = opportunityPage(params.get("page"));
   const hasFilters = kind || level || study || funding || q || !openOnly || sort !== "deadline";
 
   function navigate(target: URLSearchParams, scroll = false) {
