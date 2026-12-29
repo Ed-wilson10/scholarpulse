@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { Pause, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 
 // Background-photo treatment adapted from Maame Efua's UPDATE-1 hero.
@@ -15,7 +14,6 @@ const HERO_IMAGES = [
 export default function HeroCarousel() {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [interacting, setInteracting] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(true);
   const [visible, setVisible] = useState(true);
 
@@ -34,12 +32,12 @@ export default function HeroCarousel() {
   }, []);
 
   useEffect(() => {
-    if (paused || interacting || reducedMotion || !visible) return;
+    if (paused || reducedMotion || !visible) return;
     const timer = window.setInterval(() => {
       setActive((current) => (current + 1) % HERO_IMAGES.length);
     }, 5500);
     return () => window.clearInterval(timer);
-  }, [paused, interacting, reducedMotion, visible]);
+  }, [paused, reducedMotion, visible]);
 
   return (
     <>
@@ -69,12 +67,6 @@ export default function HeroCarousel() {
         role="group"
         aria-label="Hero photographs"
         className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center rounded-full border border-white/20 bg-black/50 px-2 text-white backdrop-blur-sm"
-        onMouseEnter={() => setInteracting(true)}
-        onMouseLeave={() => setInteracting(false)}
-        onFocusCapture={() => setInteracting(true)}
-        onBlurCapture={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setInteracting(false);
-        }}
       >
         {HERO_IMAGES.map((image, index) => (
           <button
@@ -82,6 +74,7 @@ export default function HeroCarousel() {
             type="button"
             aria-label={`Show hero image ${index + 1}: ${image.alt}`}
             aria-pressed={active === index}
+            onFocus={() => setPaused(true)}
             onClick={() => {
               setActive(index);
               setPaused(true);
@@ -93,15 +86,17 @@ export default function HeroCarousel() {
             }`} />
           </button>
         ))}
-        <button
-          type="button"
-          aria-label={reducedMotion ? "Automatic slideshow disabled for reduced motion" : paused ? "Play hero slideshow" : "Pause hero slideshow"}
-          disabled={reducedMotion}
-          onClick={() => setPaused((current) => !current)}
-          className="grid h-11 w-11 place-items-center rounded-full focus-visible:outline-white disabled:opacity-50"
-        >
-          {paused || reducedMotion ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
-        </button>
+        {!reducedMotion && (
+          <button
+            type="button"
+            aria-label={paused ? "Resume hero slideshow" : "Pause hero slideshow"}
+            onClick={() => setPaused((current) => !current)}
+            data-playing={!paused}
+            className="hero-rotation h-11 w-20 rounded-full text-sm font-semibold focus-visible:outline-white"
+          >
+            {paused ? "Resume" : "Pause"}
+          </button>
+        )}
       </div>
     </>
   );
