@@ -209,6 +209,57 @@ class ScholarshipApiTests(APITestCase):
         self.assertIn("test-masters-scholarship", slugs)
         self.assertNotIn("closed-exchange-program", slugs)
 
+    def test_chat_job_queries_include_graduate_and_internship_roles(self):
+        for slug, title, provider, kind, tags in [
+            (
+                "test-graduate-programme",
+                "Test Graduate Programme",
+                "Test Bank",
+                "graduate",
+                ["graduate", "banking"],
+            ),
+            (
+                "test-engineering-internship",
+                "Test Engineering Internship",
+                "Test Tech",
+                "internship",
+                ["internship", "software engineering"],
+            ),
+        ]:
+            Opportunity.objects.create(
+                title=title,
+                slug=slug,
+                provider=provider,
+                kind=kind,
+                summary="Paid early-career role for final year students and graduates.",
+                levels=["300", "400"],
+                study_level="undergraduate",
+                funding="paid",
+                deadline=date.today() + timedelta(days=30),
+                application_url="https://example.com/apply",
+                tags=tags,
+            )
+
+        for question in (
+            "Show me graduate jobs",
+            "Find jobs in Ghana",
+            "Any graduate trainee roles?",
+            "Show me LinkedIn jobs",
+        ):
+            with self.subTest(question=question):
+                result = answer_question(question)
+                self.assertEqual(result["intent"], "list", result)
+                slugs = [m["slug"] for m in result["matches"]]
+                self.assertIn("test-graduate-programme", slugs)
+                self.assertIn("test-engineering-internship", slugs)
+                self.assertNotIn("test-masters-scholarship", slugs)
+
+        internship = answer_question("Show me internships")
+        self.assertEqual(internship["intent"], "list")
+        self.assertEqual(
+            [m["slug"] for m in internship["matches"]], ["test-engineering-internship"]
+        )
+
     def test_newsletter_endpoint(self):
         res = self.client.post("/api/newsletter/", {"email": "ama@example.com"}, format="json")
         self.assertEqual(res.status_code, 201)
