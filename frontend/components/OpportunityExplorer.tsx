@@ -13,7 +13,6 @@ const KINDS = [
   { value: "scholarship", label: "Scholarships" },
   { value: "exchange", label: "Exchange" },
   { value: "tech", label: "Tech training" },
-  { value: "linkedin", label: "LinkedIn" },
   { value: "internship", label: "Internships" },
   { value: "graduate", label: "Graduate roles" },
 ];
