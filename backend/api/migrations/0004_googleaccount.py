@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('api', '0002_extend_student_profiles'),
+        ('api', '0003_fix_application_links'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
