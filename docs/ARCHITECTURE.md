@@ -51,6 +51,7 @@ API:
 /api/opportunities/     read-only listing API with filters
 /api/auth/              register, login, google, logout, refresh, me
 /api/saved/<slug>/      toggle saved opportunity
+/api/recommendations/   rule-based explained matches for the signed-in student (auth)
 /api/newsletter/        email subscription
 /api/chat/              scholarship assistant
 /api/admin/             stats, users, chats, listing CRUD (staff only)
@@ -102,6 +103,13 @@ step is to protect the route earlier (middleware or separate admin deployment).
 2. The API returns the student's `profile`, including read-only `onboarding_status`, `completion_percentage` and `missing_fields`.
 3. Saving sends `PATCH /api/auth/me/` with `{ "profile": { ...changed fields... } }`; omitted fields and saved opportunities are preserved.
 4. The API validates GPA against the grading scale (using existing values on partial saves), trims and de-duplicates list fields, updates completion, and keeps `completed` onboarding terminal.
+
+### Personalised recommendations
+
+1. The dashboard calls `GET /api/recommendations/?limit=6` with the student's Bearer token.
+2. `backend/api/recommendations.py` reads only the signed-in student's own `Profile` and scores active, open opportunities in Python: level (+3), each matching interest (+2), a canonical destination match against `host_country` (+2), and a funding keyword match (+2).
+3. Each result carries the listing payload, its score and concise reasons grounded in the profile fields; only listings with a score above 0 are returned.
+4. Results sort by score, dated deadlines before rolling listings (soonest first), then id. Expired or inactive listings are excluded; incomplete profiles rank on filled fields only and no matches returns an empty list.
 
 ### Admin edit
 

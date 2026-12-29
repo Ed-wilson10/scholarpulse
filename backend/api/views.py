@@ -22,6 +22,7 @@ from .google_auth import (
     verify_google_credential,
 )
 from .models import Category, ChatLog, NewsletterSubscriber, Opportunity, Profile
+from .recommendations import DEFAULT_LIMIT, MAX_LIMIT, recommend_opportunities
 from .serializers import (
     AdminOpportunitySerializer,
     CategorySerializer,
@@ -193,6 +194,30 @@ class MeView(generics.RetrieveUpdateAPIView):
         profile, _ = Profile.objects.get_or_create(user=self.request.user)
         self.request.user._state.fields_cache["profile"] = profile
         return self.request.user
+
+
+class RecommendationsView(APIView):
+    """Ranked, explained opportunity matches for the signed-in student (SCRUM-19)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        raw_limit = request.query_params.get("limit")
+        if raw_limit in (None, ""):
+            limit = DEFAULT_LIMIT
+        else:
+            try:
+                limit = int(raw_limit)
+            except (TypeError, ValueError):
+                limit = None
+            if limit is None or not 1 <= limit <= MAX_LIMIT:
+                return Response(
+                    {"detail": f"limit must be an integer between 1 and {MAX_LIMIT}."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        profile = Profile.objects.filter(user=request.user).first()
+        return Response(recommend_opportunities(profile, limit=limit))
 
 
 class ChatView(APIView):
