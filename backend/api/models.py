@@ -105,16 +105,71 @@ class Opportunity(models.Model):
 
 class Profile(models.Model):
     LEVEL_CHOICES = [(f"{n}00", f"Level {n}00") for n in range(1, 5)]
+    ONBOARDING_CHOICES = [
+        ("not_started", "Not started"),
+        ("in_progress", "In progress"),
+        ("skipped", "Skipped"),
+        ("completed", "Completed"),
+    ]
+    COMPLETION_FIELDS = [
+        "university",
+        "programme",
+        "level",
+        "qualifications",
+        "gpa",
+        "grading_scale",
+        "nationality",
+        "country_of_residence",
+        "interests",
+        "preferred_destinations",
+        "funding_preferences",
+    ]
+    LIST_FIELDS = ["interests", "preferred_destinations", "funding_preferences"]
+
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
     university = models.CharField(max_length=160, blank=True, default="University of Cape Coast")
+    programme = models.CharField(max_length=160, blank=True, default="")
     level = models.CharField(max_length=5, choices=LEVEL_CHOICES, blank=True, default="400")
+    qualifications = models.CharField(max_length=240, blank=True, default="")
+    gpa = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    grading_scale = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    nationality = models.CharField(max_length=100, blank=True, default="")
+    country_of_residence = models.CharField(max_length=100, blank=True, default="")
     phone = models.CharField(max_length=30, blank=True)
     interests = models.JSONField(default=list, blank=True)
+    preferred_destinations = models.JSONField(default=list, blank=True)
+    funding_preferences = models.JSONField(default=list, blank=True)
+    onboarding_status = models.CharField(
+        max_length=20, choices=ONBOARDING_CHOICES, default="not_started"
+    )
     saved = models.ManyToManyField(Opportunity, blank=True, related_name="saved_by")
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return f"{self.user.get_full_name() or self.user.username} profile"
+
+    def has_completion_value(self, field):
+        value = getattr(self, field)
+        if field in self.LIST_FIELDS:
+            return isinstance(value, list) and any(
+                isinstance(item, str) and item.strip() for item in value
+            )
+        if field in ("gpa", "grading_scale"):
+            return value is not None
+        return isinstance(value, str) and bool(value.strip())
+
+    @property
+    def missing_fields(self):
+        return [field for field in self.COMPLETION_FIELDS if not self.has_completion_value(field)]
+
+    @property
+    def completion_percentage(self):
+        completed = len(self.COMPLETION_FIELDS) - len(self.missing_fields)
+        return round(completed * 100 / len(self.COMPLETION_FIELDS))
+
+    @property
+    def onboarding_completed(self):
+        return self.onboarding_status == "completed"
 
 
 class ChatLog(models.Model):
