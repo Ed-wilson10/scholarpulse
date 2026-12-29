@@ -5,9 +5,10 @@ import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { login, register } from "@/lib/api";
+import { afterSignup } from "@/lib/onboarding";
 import FormError from "./ui/FormError";
 
-export default function RegisterForm() {
+export default function RegisterForm({ next }: { next: string }) {
   const router = useRouter();
   const [form, setForm] = useState({
     first_name: "",
@@ -33,7 +34,7 @@ export default function RegisterForm() {
     }
     setBusy(true);
     try {
-      await register({
+      const account = await register({
         first_name: form.first_name.trim(),
         last_name: form.last_name.trim(),
         email: form.email.trim(),
@@ -42,7 +43,7 @@ export default function RegisterForm() {
         password: form.password,
       });
       await login(form.email.trim(), form.password);
-      router.push("/dashboard");
+      router.replace(afterSignup(next, account.profile?.onboarding_status));
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create your account.");

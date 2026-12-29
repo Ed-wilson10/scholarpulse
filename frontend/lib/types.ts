@@ -63,6 +63,7 @@ export type ChatResponse = {
 };
 
 export type UserProfile = {
+  onboarding_status?: import("./onboarding").OnboardingStatus;
   university: string;
   level: string;
   phone: string;
