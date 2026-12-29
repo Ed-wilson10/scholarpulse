@@ -67,6 +67,14 @@ export type UserProfile = {
   level: string;
   phone: string;
   interests: string[];
+  programme?: string;
+  completion_percentage?: number;
+  missing_fields?: string[];
+};
+
+export type Recommendations = {
+  count: number;
+  results: { opportunity: Opportunity; score: number; reasons: string[] }[];
 };
 
 export type User = {

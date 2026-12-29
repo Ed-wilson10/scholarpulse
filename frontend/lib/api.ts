@@ -119,3 +119,22 @@ export async function fetchMe() {
   if (!res.ok) return null;
   return res.json();
 }
+
+/** Walk every page so saved items and deadline totals aren't limited to page one. */
+export async function fetchAllOpportunities(): Promise<Opportunity[]> {
+  const items: Opportunity[] = [];
+  let page = 1;
+  while (true) {
+    const data = await get<Opportunity[] | Paginated<Opportunity>>(`/opportunities/?page=${page}`);
+    items.push(...unwrap(data));
+    if (Array.isArray(data) || !data.next) return items;
+    page += 1;
+  }
+}
+
+export async function fetchRecommendations(): Promise<import("./types").Recommendations> {
+  const response = await authFetch("/recommendations/");
+  if (response.status === 401) throw new Error("SESSION_EXPIRED");
+  if (!response.ok) throw new Error("Recommendations are unavailable. Please try again.");
+  return response.json();
+}
