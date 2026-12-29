@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BellRing, Bookmark, Check, Filter, Sparkles } from "lucide-react";
 import LoginForm from "@/components/LoginForm";
+import GoogleSignIn from "@/components/GoogleSignIn";
 
 export const metadata = { title: "Log in — ScholarPulse" };
 
@@ -28,6 +29,7 @@ export default async function LoginPage({
         </p>
 
         <div className="card mt-7 p-6">
+          <GoogleSignIn next={next || "/dashboard"} />
           <LoginForm next={next || "/dashboard"} />
         </div>
 

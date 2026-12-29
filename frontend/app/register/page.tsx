@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Briefcase, Code2, GraduationCap, Plane } from "lucide-react";
 import RegisterForm from "@/components/RegisterForm";
+import GoogleSignIn from "@/components/GoogleSignIn";
 import IconTile from "@/components/ui/IconTile";
 
 export const metadata = { title: "Create account — ScholarPulse" };
@@ -43,6 +44,7 @@ export default function RegisterPage() {
         </p>
 
         <div className="card mt-7 p-6">
+          <GoogleSignIn />
           <RegisterForm />
         </div>
 
