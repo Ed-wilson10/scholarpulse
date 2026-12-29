@@ -96,6 +96,13 @@ step is to protect the route earlier (middleware or separate admin deployment).
 3. API adds or removes the opportunity from `Profile.saved`.
 4. Dashboard calls `GET /api/auth/me/` to show saved items.
 
+### Student profile update
+
+1. Student opens the profile editor and calls `GET /api/auth/me/`.
+2. The API returns the student's `profile`, including read-only `onboarding_status`, `completion_percentage` and `missing_fields`.
+3. Saving sends `PATCH /api/auth/me/` with `{ "profile": { ...changed fields... } }`; omitted fields and saved opportunities are preserved.
+4. The API validates GPA against the grading scale (using existing values on partial saves), trims and de-duplicates list fields, updates completion, and keeps `completed` onboarding terminal.
+
 ### Admin edit
 
 1. Staff logs in; frontend checks `is_staff`.
@@ -123,7 +130,7 @@ The chatbot is rules-based and uses only the local database. No external AI key 
 | --- | --- | --- |
 | `Category` | name, slug, colour, icon | Home-page categories and filtering |
 | `Opportunity` | title, provider, kind, category, summary, description, eligibility, documents, levels, study_level, funding, countries, host_country, deadline, URLs, image_url, tags, featured, verified, is_active, views | Core listing |
-| `Profile` | user, university, level, phone, interests, saved | One-to-one student profile |
+| `Profile` | user, university, programme, level, qualifications, gpa, grading_scale, nationality, country_of_residence, phone, interests, preferred_destinations, funding_preferences, onboarding_status, saved | One-to-one student profile; completion and missing fields are computed from the 11 profile fields |
 | `ChatLog` | user (nullable), message, answer, intent | Admin transcript view |
 | `NewsletterSubscriber` | email, created_at | Email capture |
 | `GoogleAccount` | user, subject (unique), email, created_at | Google sign-in identity keyed by the provider `sub` claim |

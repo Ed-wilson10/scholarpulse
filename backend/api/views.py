@@ -190,6 +190,8 @@ class MeView(generics.RetrieveUpdateAPIView):
     serializer_class = UserSerializer
 
     def get_object(self):
+        profile, _ = Profile.objects.get_or_create(user=self.request.user)
+        self.request.user._state.fields_cache["profile"] = profile
         return self.request.user
 
 
