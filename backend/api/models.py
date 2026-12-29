@@ -117,6 +117,18 @@ class Profile(models.Model):
         return f"{self.user.get_full_name() or self.user.username} profile"
 
 
+class GoogleAccount(models.Model):
+    """A Google identity (provider subject) linked to a local student account."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="google_account")
+    subject = models.CharField(max_length=255, unique=True)
+    email = models.EmailField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Google account {self.subject} ({self.user.get_username()})"
+
+
 class ChatLog(models.Model):
     user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL)
     message = models.TextField()
