@@ -6,7 +6,7 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 import { authFetch, getToken } from "@/lib/api";
 import ProfileSection, { sections, type Section } from "@/components/profile/ProfileSection";
 import {
-  changesSince, draftFrom, fields, validate, wasApplied,
+  changesSince, draftFrom, fields, missingFields, validate, wasApplied,
   type Errors, type Field, type Profile,
 } from "@/lib/student-profile";
 
@@ -84,6 +84,7 @@ function Editor({ session }: { session: string }) {
   const dirty = Object.keys(changes).length > 0;
   const busy = state === "saving";
   const completion = profile.completion_percentage;
+  const missing = missingFields(profile);
   // Current main returns a read-only nested profile and silently ignores PATCH.
   const editable = typeof completion === "number" && completion >= 0 && completion <= 100;
 
@@ -130,12 +131,22 @@ function Editor({ session }: { session: string }) {
   return (
     <form onSubmit={save} className="mt-5 space-y-5">
       {editable ? (
-        <div className="card p-5" role="status">
-          <div className="flex justify-between font-semibold">
+        <div className="card p-5">
+          <div role="status" className="flex justify-between font-semibold">
             <label htmlFor="completion">Profile completion</label>
             <span>{completion}%</span>
           </div>
           <progress id="completion" className="mt-3 block h-2 w-full accent-[var(--cobalt)]" max="100" value={completion} />
+          {missing.length > 0 && (
+            <details className="mt-3 text-sm">
+              <summary className="cursor-pointer">Missing from your saved profile ({missing.length})</summary>
+              <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+                {missing.map(key => (
+                  <li key={key}><a className="underline" href={`#${key}`}>{fields[key]}</a></li>
+                ))}
+              </ul>
+            </details>
+          )}
         </div>
       ) : (
         <p role="status" className="rounded-xl bg-[var(--warning-tint)] p-4 text-[var(--warning)]">
@@ -147,7 +158,12 @@ function Editor({ session }: { session: string }) {
           <ProfileSection key={section} section={section} draft={draft} errors={errors}
             onChange={(key, value) => {
               setDraft({ ...draft, [key]: value });
-              setErrors({ ...errors, [key]: undefined });
+              const next = { ...errors, [key]: undefined };
+              if (key === "gpa" || key === "grading_scale") {
+                delete next.gpa;
+                delete next.grading_scale;
+              }
+              setErrors(next);
               setMessage("");
               setState("ready");
             }} />

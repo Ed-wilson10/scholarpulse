@@ -1,4 +1,4 @@
-// Proposed SCRUM-13 profile fields. Keep conversion at the API boundary.
+// SCRUM-13 profile fields. Keep conversion at the API boundary.
 export const fields = {
   university: "University",
   programme: "Programme of study",
@@ -22,7 +22,18 @@ export type Profile = Partial<
   Omit<Draft, ListField | Score> &
   Record<ListField, string[]> &
   Record<Score, number | string | null>
-> & { completion_percentage?: number };
+> & { completion_percentage?: number; missing_fields?: string[] };
+
+export function missingFields(profile: Profile): Field[] {
+  return (profile.missing_fields ?? []).filter((key): key is Field =>
+    Object.hasOwn(fields, key)
+  );
+}
+
+const textLimits: Partial<Record<Field, number>> = {
+  university: 160, programme: 160, qualifications: 240,
+  nationality: 100, country_of_residence: 100,
+};
 
 export function draftFrom(profile: Profile): Draft {
   const draft = {} as Draft;
@@ -35,14 +46,28 @@ export function draftFrom(profile: Profile): Draft {
 
 export function validate(draft: Draft): Errors {
   const errors: Errors = {};
+  for (const key of Object.keys(textLimits) as Field[]) {
+    const limit = textLimits[key];
+    if (limit && Array.from(draft[key].trim()).length > limit) {
+      errors[key] = `Use at most ${limit} characters.`;
+    }
+  }
+  for (const key of ["interests", "preferred_destinations", "funding_preferences"] as const) {
+    const items = list(draft[key]);
+    if (items.length > 30) errors[key] = "Enter up to 30 different answers.";
+    else if (items.some(item => Array.from(item).length > 80)) {
+      errors[key] = "Use at most 80 characters per answer.";
+    }
+  }
   const scale = Number(draft.grading_scale);
   const gpa = Number(draft.gpa);
+  const decimal = /^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/;
   if (draft.grading_scale.trim() || draft.gpa.trim()) {
-    if (!Number.isFinite(scale) || scale <= 0) {
-      errors.grading_scale = "Enter the maximum grade, such as 4, 5 or 100.";
+    if (!decimal.test(draft.grading_scale.trim()) || scale <= 0 || scale > 999.99) {
+      errors.grading_scale = "Enter a maximum from 0.01 to 999.99 with up to two decimal places.";
     }
-    if (draft.gpa.trim() && (!Number.isFinite(gpa) || gpa < 0 || (scale > 0 && gpa > scale))) {
-      errors.gpa = "Enter a GPA between 0 and the grading scale maximum.";
+    if (draft.gpa.trim() && (!decimal.test(draft.gpa.trim()) || gpa > 999.99 || (scale > 0 && gpa > scale))) {
+      errors.gpa = "Enter a GPA from 0 to the scale maximum with up to two decimal places.";
     }
   }
   return errors;
