@@ -392,6 +392,24 @@ class GoogleAuthApiTests(APITestCase):
                 response = self.client.post("/api/auth/logout/", payload, format="json")
                 self.assertEqual(response.status_code, 400, response.content)
 
+    def test_google_signin_returns_onboarding_state_saved_via_profile_api(self):
+        first = self.sign_in(sub="google-sub-onboarding", email="onboarding@example.com")
+        self.assertEqual(first["onboarding_status"], "not_started")
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {first['access']}")
+        patched = self.client.patch(
+            "/api/auth/me/", {"profile": {"programme": "BSc Computer Science"}}, format="json"
+        )
+        self.assertEqual(patched.status_code, 200, patched.content)
+        self.assertEqual(patched.json()["profile"]["onboarding_status"], "in_progress")
+        self.client.credentials()
+
+        returned = self.sign_in(sub="google-sub-onboarding", email="onboarding@example.com")
+        self.assertFalse(returned["is_new_user"])
+        self.assertEqual(returned["onboarding_status"], "in_progress")
+        self.assertEqual(returned["user"]["profile"]["onboarding_status"], "in_progress")
+        self.assertEqual(returned["user"]["profile"]["programme"], "BSc Computer Science")
+
     # ------------------------------------------------------ onboarding state hook
 
     def test_onboarding_status_helper_reads_profile_field_when_present(self):
