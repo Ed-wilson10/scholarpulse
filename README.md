@@ -115,11 +115,30 @@ GET    /api/auth/me/
 POST   /api/chat/                          {message} -> answer, intent, matches, suggestions
 POST   /api/newsletter/
 POST   /api/saved/<slug>/                  toggle saved (auth)
+GET    /api/recommendations/?limit=6       explained matches for the signed-in student (auth)
 GET    /api/admin/stats/                   staff only
 GET    /api/admin/users/                   staff only
 GET    /api/admin/chats/                   staff only
 CRUD   /api/admin/opportunities/           staff only
 ```
+
+### Personalised recommendations (SCRUM-19)
+
+`GET /api/recommendations/?limit=6` (Bearer token) ranks active, open opportunities for the
+signed-in student with a transparent rule set — no AI service is involved:
+
+| Rule (from the student's own profile) | Points | Reason returned |
+| --- | --- | --- |
+| `level` is in `opportunity.levels` | +3 | `Matches your level: Level 400` |
+| Each interest matches title/summary/tags/provider/category words | +2 | `Matches your interest: <interest>` |
+| A preferred destination matches `host_country` (UK/United Kingdom, USA/United States, EU/Europe/European Union aliases) | +2 | `Matches your destination preference: <host_country>` |
+| A funding preference keyword maps to the listing funding code (`full`, `partial`, `stipend`, `paid`, `free`) | +2 | `Matches your funding preference: <pref> (<funding label>)` |
+
+Only listings with a score above 0 are returned. `count` is the total number of matches before
+`limit` (1–20, default 6). Ties are ordered by score, then dated deadlines before rolling
+listings (soonest first), then listing id. Incomplete profiles rank on whatever fields are
+filled, and no matches returns `{"count": 0, "results": []}`. Reasons only describe matches to
+known profile fields and never claim eligibility, guaranteed funding or winning odds.
 
 ## 5. Project structure
 

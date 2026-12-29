@@ -12,6 +12,7 @@ from .views import (
     MeView,
     NewsletterView,
     OpportunityViewSet,
+    RecommendationsView,
     RegisterView,
     ToggleSavedView,
 )
@@ -27,6 +28,7 @@ urlpatterns = [
     path("auth/login/", TokenObtainPairView.as_view(), name="login"),
     path("auth/refresh/", TokenRefreshView.as_view(), name="refresh"),
     path("auth/me/", MeView.as_view(), name="me"),
+    path("recommendations/", RecommendationsView.as_view(), name="recommendations"),
     path("chat/", ChatView.as_view(), name="chat"),
     path("newsletter/", NewsletterView.as_view(), name="newsletter"),
     path("saved/<slug:slug>/", ToggleSavedView.as_view(), name="saved"),
