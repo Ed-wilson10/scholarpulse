@@ -97,6 +97,38 @@ class StudentProfileApiTests(APITestCase):
         self.assertEqual(other_profile.university, "KNUST")
         self.assertEqual(self.student.first_name, "Ama")
 
+    def test_me_cannot_change_identity_or_privileged_user_fields(self):
+        self.client.force_authenticate(self.student)
+        original = self.student.date_joined
+
+        response = self.client.patch(
+            "/api/auth/me/",
+            {
+                "id": self.other.id,
+                "email": "hacked@example.com",
+                "is_staff": True,
+                "date_joined": "2000-01-01T00:00:00Z",
+                "first_name": "Ama",
+                "profile": {"programme": "BSc Midwifery"},
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        body = response.json()
+        self.assertEqual(body["id"], self.student.id)
+        self.assertEqual(body["email"], "ama@example.com")
+        self.assertFalse(body["is_staff"])
+        self.assertEqual(body["profile"]["programme"], "BSc Midwifery")
+
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.id, body["id"])
+        self.assertEqual(self.student.email, "ama@example.com")
+        self.assertEqual(self.student.username, "ama@example.com")
+        self.assertFalse(self.student.is_staff)
+        self.assertFalse(self.student.is_superuser)
+        self.assertEqual(self.student.date_joined, original)
+        self.assertEqual(Profile.objects.get(user=self.student).programme, "BSc Midwifery")
+
     def test_me_creates_a_profile_for_an_existing_user_without_one(self):
         legacy_user = User.objects.create_user(
             username="legacy@example.com",

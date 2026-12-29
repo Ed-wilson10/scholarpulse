@@ -217,6 +217,9 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ["id", "email", "first_name", "last_name", "is_staff", "date_joined", "profile", "saved"]
+        # /api/auth/me/ lets a student update their own names and profile only;
+        # identity and privilege fields must never be writable from the client.
+        read_only_fields = ["id", "email", "is_staff", "date_joined"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
