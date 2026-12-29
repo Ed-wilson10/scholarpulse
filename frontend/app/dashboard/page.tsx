@@ -124,7 +124,8 @@ export default function DashboardPage() {
             </Badge>
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link href="/dashboard/profile" className="btn btn-ghost">Edit profile</Link>
           {user.is_staff && (
             <Link href="/admin" className="btn btn-ghost">
               <ShieldCheck size={16} aria-hidden="true" />
