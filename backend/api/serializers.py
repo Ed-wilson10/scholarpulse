@@ -276,6 +276,14 @@ class RegisterSerializer(serializers.Serializer):
         return user
 
 
+class GoogleAuthSerializer(serializers.Serializer):
+    credential = serializers.CharField(max_length=8192)
+
+
+class LogoutSerializer(serializers.Serializer):
+    refresh = serializers.CharField(max_length=8192)
+
+
 class NewsletterSerializer(serializers.ModelSerializer):
     class Meta:
         model = NewsletterSubscriber
