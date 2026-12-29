@@ -146,13 +146,18 @@ def _match_kind(tokens: list[str], raw: str) -> str | None:
         return "exchange"
     if any(t in tokens for t in {"internship", "internships"}):
         return "internship"
-    if any(t in tokens for t in {"linkedin", "job", "jobs", "graduate"}):
-        return "linkedin"
+    if any(t in tokens for t in {"linkedin", "job", "jobs", "graduate", "trainee", "trainees"}):
+        # Job/graduate queries cover both graduate programmes and internships,
+        # including legacy rows still tagged "linkedin".
+        return "job"
     if any(t in tokens for t in {"training", "aws", "amalitech", "alx", "bootcamp"}):
         return "tech"
     if any(t in tokens for t in {"scholarship", "scholarships", "funding", "funded"}):
         return "scholarship"
     return None
+
+
+JOB_KINDS = {"graduate", "internship", "linkedin"}
 
 
 def _card(op: Opportunity) -> dict[str, Any]:
@@ -230,7 +235,13 @@ def answer_question(message: str, user=None) -> dict[str, Any]:
         items = all_ops
         if study_filter:
             items = [o for o in items if o.study_level == study_filter or study_filter in (o.tags or [])]
-        if kind_filter:
+        if kind_filter == "job":
+            items = [
+                o
+                for o in items
+                if o.kind in JOB_KINDS or any(tag in JOB_KINDS for tag in (o.tags or []))
+            ]
+        elif kind_filter:
             items = [o for o in items if o.kind == kind_filter or kind_filter in (o.tags or [])]
         if level_filter:
             items = [o for o in items if any(lv in (o.levels or []) for lv in level_filter)]
