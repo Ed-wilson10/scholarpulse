@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { authFetch, googleSignIn, logout } from "../lib/api.ts";
+import { authFetch, getSessionKey, googleSignIn, logout } from "../lib/api.ts";
 
 test("session lifecycle and Google API contract", async t => {
   const original = { fetch: globalThis.fetch, window: globalThis.window, storage: globalThis.localStorage };
@@ -15,6 +15,7 @@ test("session lifecycle and Google API contract", async t => {
   try {
     await t.test("parallel 401 requests share one refresh and retry", async () => {
       session();
+      const identity = getSessionKey();
       let refreshes = 0;
       globalThis.fetch = async (url, options) => {
         if (String(url).endsWith("/auth/refresh/")) {
@@ -29,6 +30,7 @@ test("session lifecycle and Google API contract", async t => {
       assert.ok(responses.every(response => response.ok));
       assert.equal(refreshes, 1);
       assert.equal(storage.get("sp_access"), "fresh");
+      assert.equal(getSessionKey(), identity, "profile edits must survive access-token refresh");
     });
     await t.test("invalid refresh clears tokens without retry loops", async () => {
       session();

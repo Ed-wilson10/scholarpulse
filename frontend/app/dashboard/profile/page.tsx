@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, Loader2 } from "lucide-react";
-import { authFetch, getToken } from "@/lib/api";
+import { authFetch, getSessionKey } from "@/lib/api";
 import ProfileSection, { sections, type Section } from "@/components/profile/ProfileSection";
 import {
   changesSince, draftFrom, fields, missingFields, validate, wasApplied,
@@ -15,7 +15,7 @@ const login = "/login?next=/dashboard/profile";
 export default function ProfilePage() {
   const [session, setSession] = useState<string | null>();
   useEffect(() => {
-    const sync = () => setSession(getToken());
+    const sync = () => setSession(getSessionKey());
     sync();
     window.addEventListener("sp-auth", sync);
     window.addEventListener("storage", sync);
@@ -96,7 +96,7 @@ function Editor({ session }: { session: string }) {
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!editable || busy || !dirty || getToken() !== session) return;
+    if (!editable || busy || !dirty || getSessionKey() !== session) return;
     const invalid = validate(draft);
     if (Object.keys(invalid).length) return showErrors(invalid);
     setState("saving");
@@ -107,6 +107,7 @@ function Editor({ session }: { session: string }) {
       });
       if (response.status === 401) return setState("expired");
       const body = await response.json();
+      if (getSessionKey() !== session) return;
       if (response.status === 400) {
         const details = body.profile ?? body;
         const next: Errors = {};

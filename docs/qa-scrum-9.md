@@ -17,6 +17,9 @@ unavailable configuration leaves password login usable without loading Google.
 - Automated tests cover parallel 401 recovery with a shared refresh, invalid
   refresh, transient refresh outage, logout during refresh, Google conflict and
   malformed-session responses, local logout on network failure and safe redirects.
+- Profile editing uses a stable session key, not the rotating access token, so
+  refreshing access does not invalidate later saves or discard an in-progress form.
+  The same adaptation is requested on Bright's extracted editor in PR #39.
 
 ## Blocking follow-up — do not mark Done or merge yet
 
