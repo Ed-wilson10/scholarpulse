@@ -49,8 +49,9 @@ API:
 ```
 /health                 liveness probe
 /api/opportunities/     read-only listing API with filters
-/api/auth/              register, login, refresh, me
+/api/auth/              register, login, google, logout, refresh, me
 /api/saved/<slug>/      toggle saved opportunity
+/api/recommendations/   rule-based explained matches for the signed-in student (auth)
 /api/newsletter/        email subscription
 /api/chat/              scholarship assistant
 /api/admin/             stats, users, chats, listing CRUD (staff only)
@@ -58,8 +59,15 @@ API:
 
 ## 3. Authentication and authorization
 
-- Students authenticate with email and password.
+- Students authenticate with email and password, or with Google Identity Services.
 - The API issues a JWT access token and refresh token through `djangorestframework-simplejwt`.
+  Access tokens last 12 hours and refresh tokens 14 days.
+- `POST /api/auth/google/` verifies a Google ID token with `google-auth` (signature, issuer,
+  audience, expiry and verified email), keys the identity by the provider `sub` claim in
+  `GoogleAccount`, refuses to auto-link to an existing password account (HTTP 409), and returns
+  the same JWT pair plus `is_new_user`, `onboarding_status` and `user`.
+- `POST /api/auth/logout/` blacklists the submitted refresh token. Sign-out in the browser also
+  clears the stored tokens; stateless access tokens simply expire.
 - The frontend stores tokens in `localStorage` and sends `Authorization: Bearer <token>`.
 - Saved opportunities require an authenticated user.
 - Every `/api/admin/` endpoint uses DRF `IsAdminUser`. Data access is enforced by the server,
@@ -96,6 +104,13 @@ step is to protect the route earlier (middleware or separate admin deployment).
 3. Saving sends `PATCH /api/auth/me/` with `{ "profile": { ...changed fields... } }`; omitted fields and saved opportunities are preserved.
 4. The API validates GPA against the grading scale (using existing values on partial saves), trims and de-duplicates list fields, updates completion, and keeps `completed` onboarding terminal.
 
+### Personalised recommendations
+
+1. The dashboard calls `GET /api/recommendations/?limit=6` with the student's Bearer token.
+2. `backend/api/recommendations.py` reads only the signed-in student's own `Profile` and scores active, open opportunities in Python: level (+3), each matching interest (+2), a canonical destination match against `host_country` (+2), and a funding keyword match (+2).
+3. Each result carries the listing payload, its score and concise reasons grounded in the profile fields; only listings with a score above 0 are returned.
+4. Results sort by score, dated deadlines before rolling listings (soonest first), then id. Expired or inactive listings are excluded; incomplete profiles rank on filled fields only and no matches returns an empty list.
+
 ### Admin edit
 
 1. Staff logs in; frontend checks `is_staff`.
@@ -126,6 +141,7 @@ The chatbot is rules-based and uses only the local database. No external AI key 
 | `Profile` | user, university, programme, level, qualifications, gpa, grading_scale, nationality, country_of_residence, phone, interests, preferred_destinations, funding_preferences, onboarding_status, saved | One-to-one student profile; completion and missing fields are computed from the 11 profile fields |
 | `ChatLog` | user (nullable), message, answer, intent | Admin transcript view |
 | `NewsletterSubscriber` | email, created_at | Email capture |
+| `GoogleAccount` | user, subject (unique), email, created_at | Google sign-in identity keyed by the provider `sub` claim |
 
 `days_left` and `is_open` are computed properties, not stored.
 
@@ -177,6 +193,8 @@ data grow, move admin to its own subdomain with SSO, audit logging and an IP all
 - **SQLite fallback:** teammates can run the project without installing PostgreSQL.
 - **Rules-based chatbot:** predictable, free, no external dependency, easy to keep in scope.
 - **Separate public and staff APIs:** admin data is never exposed by public endpoints.
+- **Google sign-in:** ID tokens are verified server-side with `google-auth`; identities use the
+  provider subject and are never silently linked to an existing password account.
 
 ## 9. Known limitations
 

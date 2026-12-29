@@ -18,6 +18,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "rest_framework_simplejwt.token_blacklist",
     "corsheaders",
     "api",
 ]
@@ -119,6 +120,11 @@ SIMPLE_JWT = {
     "ROTATE_REFRESH_TOKENS": False,
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
+
+# Google Identity Services OAuth client ID for Google sign-in (SCRUM-12).
+# This is a public identifier, not a secret. Leave blank to disable the
+# /api/auth/google/ endpoint (it responds 503 until configured).
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
 
 # Optional LLM polish for the scholarship assistant. The assistant works fully
 # with the built-in retrieval engine even when no key is configured.

@@ -9,14 +9,27 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from .chat import answer_question
+from .google_auth import (
+    GoogleSignInError,
+    issue_tokens_for_user,
+    onboarding_status_for,
+    profile_for,
+    resolve_google_user,
+    verify_google_credential,
+)
 from .models import Category, ChatLog, NewsletterSubscriber, Opportunity, Profile
+from .recommendations import DEFAULT_LIMIT, MAX_LIMIT, recommend_opportunities
 from .serializers import (
     AdminOpportunitySerializer,
     CategorySerializer,
     ChatLogSerializer,
     ChatRequestSerializer,
+    GoogleAuthSerializer,
+    LogoutSerializer,
     NewsletterSerializer,
     OpportunityDetailSerializer,
     OpportunityListSerializer,
@@ -118,6 +131,61 @@ class RegisterView(generics.CreateAPIView):
         return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
 
 
+class GoogleAuthView(APIView):
+    """Sign in or register with a Google Identity Services ID token (SCRUM-12)."""
+
+    permission_classes = [AllowAny]
+    # A stale/expired local Bearer token must not block a fresh Google sign-in.
+    authentication_classes = []
+
+    def post(self, request):
+        serializer = GoogleAuthSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            claims = verify_google_credential(serializer.validated_data["credential"])
+            user, created = resolve_google_user(claims)
+        except GoogleSignInError as exc:
+            return Response({"detail": exc.detail}, status=exc.status_code)
+
+        if not user.is_active:
+            return Response(
+                {"detail": "This account has been disabled."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        tokens = issue_tokens_for_user(user)
+        profile = profile_for(user)
+        return Response(
+            {
+                "access": tokens["access"],
+                "refresh": tokens["refresh"],
+                "is_new_user": created,
+                "onboarding_status": onboarding_status_for(user),
+                "user": UserSerializer(user).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class LogoutView(APIView):
+    """Revoke a refresh token so it can no longer be exchanged for access."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        serializer = LogoutSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            RefreshToken(serializer.validated_data["refresh"]).blacklist()
+        except TokenError:
+            return Response(
+                {"detail": "Invalid or expired refresh token."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response({"detail": "Signed out."}, status=status.HTTP_200_OK)
+
+
 class MeView(generics.RetrieveUpdateAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = UserSerializer
@@ -126,6 +194,30 @@ class MeView(generics.RetrieveUpdateAPIView):
         profile, _ = Profile.objects.get_or_create(user=self.request.user)
         self.request.user._state.fields_cache["profile"] = profile
         return self.request.user
+
+
+class RecommendationsView(APIView):
+    """Ranked, explained opportunity matches for the signed-in student (SCRUM-19)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        raw_limit = request.query_params.get("limit")
+        if raw_limit in (None, ""):
+            limit = DEFAULT_LIMIT
+        else:
+            try:
+                limit = int(raw_limit)
+            except (TypeError, ValueError):
+                limit = None
+            if limit is None or not 1 <= limit <= MAX_LIMIT:
+                return Response(
+                    {"detail": f"limit must be an integer between 1 and {MAX_LIMIT}."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        profile = Profile.objects.filter(user=request.user).first()
+        return Response(recommend_opportunities(profile, limit=limit))
 
 
 class ChatView(APIView):

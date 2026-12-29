@@ -73,6 +73,20 @@
 }
 
 @layer components {
+  /* Keep the text control visible on touchscreens and narrow layouts. */
+  @media (min-width: 640px) and (hover: hover) and (not (any-pointer: coarse)) {
+    .hero-rotation {
+      position: absolute;
+      left: calc(100% + 1px);
+      background: rgb(0 0 0 / 60%);
+    }
+
+    :not(:hover):not(:focus-within) > .hero-rotation[data-playing="true"] {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
   .container-x {
     width: 100%;
     max-width: 1180px;

@@ -23,7 +23,7 @@ scholarship chatbot called **Pulse**.
 | Home page | Hero with a high-resolution photo of students laughing, category grid, featured opportunities, provider marquee, chatbot preview |
 | Opportunities | Filter by type, level (100–400), study level, funding, search, sort, open-only toggle |
 | Detail page | Deadline countdown, document checklist, eligibility, apply link, save button, "Ask Pulse" button |
-| Accounts | Email/password registration, JWT login, saved opportunities, personal deadline watchlist |
+| Accounts | Email/password registration, Google sign-in (ID token), JWT login, saved opportunities, personal deadline watchlist |
 | Admin portal | Stats, create/edit/delete listings, toggle featured/active/verified, new accounts table, chatbot transcript log |
 | Chatbot | Retrieval + intent engine over the live opportunity database. Answers only scholarship questions: types, documents, deadlines, eligibility |
 | Database | PostgreSQL in production (`docker-compose.yml`); SQLite fallback for a quick local run |
@@ -51,6 +51,24 @@ Password: Admin12345!
 ```
 
 Change that password before deploying anywhere public.
+
+#### Google sign-in (optional)
+
+Google sign-in verifies Google Identity Services ID tokens on the backend with `google-auth`.
+It stays disabled until `GOOGLE_CLIENT_ID` is set in `backend/.env`:
+
+1. Create an OAuth 2.0 **Web** client ID in Google Cloud Console (for local development add
+   `http://localhost:3000` as an authorised JavaScript origin).
+2. Set `GOOGLE_CLIENT_ID=<your-web-client-id>.apps.googleusercontent.com` in `backend/.env`.
+   Only the client ID is needed — it is a public identifier, not a secret, and no client secret
+   is used for ID-token verification. Never commit `.env` files.
+3. The frontend (SCRUM-9) uses the same client ID to render the Google button and posts the
+   returned ID token to `POST /api/auth/google/`.
+
+The endpoint checks the token signature, issuer, audience, expiry and `email_verified`, keys
+identities by the Google `sub` claim, and never silently links Google to an existing password
+account (it returns HTTP 409 instead). It returns the existing SimpleJWT `access`/`refresh`
+pair plus `is_new_user`, `onboarding_status` and `user`.
 
 ### Frontend
 
@@ -111,15 +129,37 @@ GET    /api/opportunities/<slug>/          detail (increments views)
 GET    /api/categories/
 POST   /api/auth/register/
 POST   /api/auth/login/                    {username: email, password} -> access + refresh
+POST   /api/auth/google/                   {credential} -> access, refresh, is_new_user, onboarding_status, user
+POST   /api/auth/refresh/                  {refresh} -> new access token
+POST   /api/auth/logout/                   {refresh} -> revoke refresh token
 GET    /api/auth/me/
 POST   /api/chat/                          {message} -> answer, intent, matches, suggestions
 POST   /api/newsletter/
 POST   /api/saved/<slug>/                  toggle saved (auth)
+GET    /api/recommendations/?limit=6       explained matches for the signed-in student (auth)
 GET    /api/admin/stats/                   staff only
 GET    /api/admin/users/                   staff only
 GET    /api/admin/chats/                   staff only
 CRUD   /api/admin/opportunities/           staff only
 ```
+
+### Personalised recommendations (SCRUM-19)
+
+`GET /api/recommendations/?limit=6` (Bearer token) ranks active, open opportunities for the
+signed-in student with a transparent rule set — no AI service is involved:
+
+| Rule (from the student's own profile) | Points | Reason returned |
+| --- | --- | --- |
+| `level` is in `opportunity.levels` | +3 | `Matches your level: Level 400` |
+| Each interest matches title/summary/tags/provider/category words | +2 | `Matches your interest: <interest>` |
+| A preferred destination matches `host_country` (UK/United Kingdom, USA/United States, EU/Europe/European Union aliases) | +2 | `Matches your destination preference: <host_country>` |
+| A funding preference keyword maps to the listing funding code (`full`, `partial`, `stipend`, `paid`, `free`) | +2 | `Matches your funding preference: <pref> (<funding label>)` |
+
+Only listings with a score above 0 are returned. `count` is the total number of matches before
+`limit` (1–20, default 6). Ties are ordered by score, then dated deadlines before rolling
+listings (soonest first), then listing id. Incomplete profiles rank on whatever fields are
+filled, and no matches returns `{"count": 0, "results": []}`. Reasons only describe matches to
+known profile fields and never claim eligibility, guaranteed funding or winning odds.
 
 ## 5. Project structure
 
@@ -128,9 +168,10 @@ scholarpulse/
 ├── backend/
 │   ├── scholarpulse/        settings, root urls, wsgi
 │   ├── api/
-│   │   ├── models.py        Opportunity, Category, Profile, ChatLog, NewsletterSubscriber
+│   │   ├── models.py        Opportunity, Category, Profile, GoogleAccount, ChatLog, NewsletterSubscriber
 │   │   ├── serializers.py   public + admin serializers
 │   │   ├── views.py         public API, auth, chatbot, admin portal endpoints
+│   │   ├── google_auth.py   Google ID token verification + account resolution
 │   │   ├── chat.py          retrieval + intent scholarship assistant
 │   │   └── management/commands/seed.py   6 categories + 20 seeded listings
 │   ├── requirements.txt
