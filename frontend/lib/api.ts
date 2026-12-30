@@ -63,9 +63,16 @@ export function getToken(): string | null {
   return localStorage.getItem("sp_access");
 }
 
+/** Stable account-session identity while the short-lived access token refreshes. */
+export function getSessionKey(): string | null {
+  const access = getToken();
+  return access ? localStorage.getItem("sp_refresh") || access : null;
+}
+
 export function setTokens(access: string, refresh?: string) {
   localStorage.setItem("sp_access", access);
   if (refresh) localStorage.setItem("sp_refresh", refresh);
+  else localStorage.removeItem("sp_refresh");
   window.dispatchEvent(new Event("sp-auth"));
 }
 

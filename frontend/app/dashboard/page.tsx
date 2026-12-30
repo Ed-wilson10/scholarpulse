@@ -237,6 +237,11 @@ export default function DashboardPage() {
 
           <div className="card p-5">
             <h2 className="text-[17px] font-bold">Your profile</h2>
+            {user.profile?.onboarding_status && user.profile.onboarding_status !== "completed" && (
+              <Link href="/onboarding" className="btn btn-ghost btn-sm mt-3">
+                {user.profile.onboarding_status === "not_started" ? "Set up your profile" : "Resume profile setup"}
+              </Link>
+            )}
             <dl className="mt-3 space-y-2.5 text-[14px]">
               {[
                 ["Name", `${user.first_name} ${user.last_name}`.trim() || "—"],
