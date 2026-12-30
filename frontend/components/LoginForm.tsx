@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 import { login } from "@/lib/api";
 import FormError from "./ui/FormError";
 import { safeDestination } from "@/lib/auth-navigation";
+import PasswordInput from "./PasswordInput";
 
 export default function LoginForm({ next }: { next: string }) {
   const router = useRouter();
@@ -47,15 +48,13 @@ export default function LoginForm({ next }: { next: string }) {
       </div>
       <div>
         <label className="label" htmlFor="password">Password</label>
-        <input
+        <PasswordInput
           id="password"
-          type="password"
           autoComplete="current-password"
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Your password"
-          className="field"
         />
       </div>
 

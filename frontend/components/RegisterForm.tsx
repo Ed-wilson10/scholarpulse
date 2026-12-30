@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { login, register } from "@/lib/api";
 import FormError from "./ui/FormError";
+import PasswordInput from "./PasswordInput";
 
 export default function RegisterForm() {
   const router = useRouter();
@@ -115,15 +116,13 @@ export default function RegisterForm() {
 
       <div>
         <label className="label" htmlFor="reg_password">Password</label>
-        <input
+        <PasswordInput
           id="reg_password"
-          type="password"
           required
           autoComplete="new-password"
           value={form.password}
           onChange={(e) => set("password", e.target.value)}
           placeholder="At least 8 characters"
-          className="field"
         />
       </div>
 
