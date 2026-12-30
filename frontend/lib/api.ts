@@ -123,13 +123,16 @@ export async function authFetch(path: string, options: RequestInit = {}) {
       headers,
     });
   };
+  // A retry must stay inside the login that started this request.
+  const session = getSessionKey();
   const token = getToken();
   const response = await send(token);
   if (response.status !== 401 || !token || options.signal?.aborted) return response;
+  if (getSessionKey() !== session) return response;
   const current = getToken();
   if (!current) return response;
   const refreshed = current !== token ? current : await refreshAccess();
-  if (!refreshed || options.signal?.aborted) return response;
+  if (!refreshed || options.signal?.aborted || getSessionKey() !== session) return response;
   return send(refreshed);
 }
 

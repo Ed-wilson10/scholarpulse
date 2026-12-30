@@ -46,6 +46,60 @@ test("session lifecycle and Google API contract", async t => {
       await assert.rejects(() => authFetch("/auth/me/"), /unavailable/);
       assert.equal(storage.get("sp_refresh"), "refresh");
     });
+    await t.test("account switch before a delayed 401 never retries under the new login", async () => {
+      session();
+      let finishFirst;
+      const firstResponse = new Promise(resolve => { finishFirst = resolve; });
+      const requests = [];
+      globalThis.fetch = async (url, options) => {
+        requests.push({
+          url: String(url),
+          method: options.method || "GET",
+          auth: options.headers.get("Authorization"),
+        });
+        if (requests.length === 1) return firstResponse;
+        return Response.json({ ok: true });
+      };
+      const pending = authFetch("/auth/me/", {
+        method: "PATCH",
+        body: JSON.stringify({ first_name: "Changed" }),
+      });
+      storage.set("sp_access", "other-access");
+      storage.set("sp_refresh", "other-refresh");
+      finishFirst(new Response("", { status: 401 }));
+      const response = await pending;
+      assert.equal(response.status, 401);
+      assert.equal(requests.length, 1);
+      assert.equal(requests[0].method, "PATCH");
+      assert.equal(requests[0].auth, "Bearer old");
+      assert.equal(storage.get("sp_access"), "other-access");
+      assert.equal(storage.get("sp_refresh"), "other-refresh");
+    });
+    await t.test("account switch during refresh never retries under the new login", async () => {
+      session();
+      let releaseRefresh;
+      let refreshStarted;
+      const waiting = new Promise(resolve => { refreshStarted = resolve; });
+      const requests = [];
+      globalThis.fetch = async (url, options) => {
+        requests.push({ url: String(url), auth: new Headers(options.headers).get("Authorization") });
+        if (String(url).endsWith("/auth/refresh/")) {
+          refreshStarted();
+          return new Promise(resolve => { releaseRefresh = resolve; });
+        }
+        return new Response("", { status: 401 });
+      };
+      const pending = authFetch("/auth/me/", { method: "PATCH" });
+      await waiting;
+      storage.set("sp_access", "other-access");
+      storage.set("sp_refresh", "other-refresh");
+      releaseRefresh(Response.json({ access: "old-refreshed" }));
+      assert.equal((await pending).status, 401);
+      assert.equal(requests.length, 2);
+      assert.equal(requests[1].auth, null);
+      assert.equal(storage.get("sp_access"), "other-access");
+      assert.equal(storage.get("sp_refresh"), "other-refresh");
+    });
     await t.test("logout during refresh cannot restore the old session", async () => {
       session();
       let release, started;
