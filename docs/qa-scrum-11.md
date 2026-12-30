@@ -19,5 +19,19 @@ Network failures, empty results and expiry above were deliberately intercepted i
 Playwright; the profile-edit/recommendation integration used the real API.
 Dashboard refreshes on mount, window focus, and auth/storage changes.
 
-The onboarding-resume flow is still in Bright's draft PR #39 and is not claimed here.
-Reviewer: Bright; this evidence does not replace peer approval.
+## Review follow-up — 30 December 2026 (commit 1319d63)
+
+- “Retry matches” now calls only `fetchRecommendations()`: it no longer increments
+  the full dashboard load counter or refetches the profile and opportunity pages.
+  The existing dashboard stays mounted while retrying, and the button is disabled
+  with `aria-busy` until the request settles.
+- Playwright with a mocked first recommendation 503 and a delayed successful retry
+  confirmed: recommendation requests went from 1 to 2, `/auth/me/` and
+  `/opportunities/` request counts did not change, saved/profile sections stayed
+  visible with no loading skeleton, the busy button was disabled while pending,
+  and the error cleared to show matches after success.
+- Production build and all 30 frontend tests pass on this branch. With #39 and #43
+  integrated locally, 45 frontend tests pass.
+- Onboarding-resume linking was verified on the local integration preview with #39;
+  #39 remains Bright's PR to review and merge. SCRUM-11 is not moved to Done yet.
+  Reviewer: Bright; this evidence does not replace peer approval.
