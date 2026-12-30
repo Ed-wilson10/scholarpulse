@@ -67,11 +67,24 @@ unavailable configuration leaves password login usable without loading Google.
 
 ## Blocking follow-up — do not mark Done or merge yet
 
-PR #43 remains a draft. Main at `7d64d92` now includes onboarding (#39) and
+Main at `7d64d92` now includes onboarding (#39) and
 the dashboard (#42). The integration uses the shared `ProfileEditor` for
 onboarding and profile editing. Both registration methods receive the same
 validated return destination. Recheck the Google popup with the configured
 OAuth client on this integrated revision before signing off.
+
+## Integrated revision recheck — 30 December 2026
+
+At `b46eff7`, all 45 frontend tests, all 84 backend tests, Django checks and
+the production build pass. A fresh official Google popup completed credential
+exchange against the real backend and returned the expected 409 for the existing
+password account; password login remained usable. Django was restarted after the
+initial attempt found it stopped. This recheck did not link or delete any account.
+Earlier new-user/returning-user QA above remains the evidence for those paths;
+they were not repeated against this revision using a new Google account.
+
+The branch is ready for peer review, not a claim of approval or a clean Google
+console. See `docs/google-signin-local-setup.md` for teammate configuration.
 
 Still untested: real third-party password-manager autofill. Refresh tokens are
 revoked at logout; already-issued access tokens remain valid until their existing
