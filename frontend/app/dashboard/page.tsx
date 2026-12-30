@@ -1,60 +1,126 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Bookmark, CalendarClock, GraduationCap, Lock, ShieldCheck, Sparkles } from "lucide-react";
-import { API_URL, fetchMe, fetchOpportunities, getToken } from "@/lib/api";
+import { authFetch, fetchAllOpportunities, fetchRecommendations, getToken } from "@/lib/api";
+import { fields } from "@/lib/student-profile";
 import OpportunityCard from "@/components/OpportunityCard";
 import AskPulseButton from "@/components/AskPulseButton";
 import EmptyState from "@/components/ui/EmptyState";
 import StatTile from "@/components/ui/StatTile";
 import Badge from "@/components/ui/Badge";
-import type { Opportunity, User } from "@/lib/types";
+import type { Opportunity, Recommendations, User } from "@/lib/types";
 
 export default function DashboardPage() {
   const [user, setUser] = useState<User | null>(null);
   const [ops, setOps] = useState<Opportunity[]>([]);
   const [loading, setLoading] = useState(true);
   const [loggedOut, setLoggedOut] = useState(false);
+  const [error, setError] = useState("");
+  const [matches, setMatches] = useState<Recommendations | null>(null);
+  const [matchError, setMatchError] = useState("");
+  const [matchRetrying, setMatchRetrying] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const loadGeneration = useRef(0);
+
+  useEffect(() => {
+    const refresh = () => setAttempt((value) => value + 1);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("sp-auth", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("sp-auth", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
 
   useEffect(() => {
     let alive = true;
+    const generation = ++loadGeneration.current;
+    setMatchRetrying(false);
     async function load() {
+      setLoading(true);
+      setError("");
+      setLoggedOut(false);
       if (!getToken()) {
+        setUser(null);
+        setMatches(null);
         setLoggedOut(true);
         setLoading(false);
         return;
       }
       try {
-        const [me, list] = await Promise.all([fetchMe(), fetchOpportunities("", API_URL)]);
-        if (!alive) return;
+        const response = await authFetch("/auth/me/");
+        if (response.status === 401) throw new Error("SESSION_EXPIRED");
+        if (!response.ok) throw new Error("We couldn't load your dashboard. Please try again.");
+        const me: User = await response.json();
+        const [list, recommendations] = await Promise.all([
+          fetchAllOpportunities(),
+          fetchRecommendations().then(
+            (data) => ({ data, error: "" }),
+            (reason: unknown) => ({
+              data: null,
+              error: reason instanceof Error ? reason.message : "Recommendations are unavailable.",
+            })
+          ),
+        ]);
+        if (recommendations.error === "SESSION_EXPIRED") throw new Error("SESSION_EXPIRED");
+        if (!alive || generation !== loadGeneration.current) return;
         setUser(me);
         setOps(list);
-      } catch {
-        if (alive) setLoggedOut(true);
+        setMatches(recommendations.data);
+        setMatchError(recommendations.error);
+      } catch (reason) {
+        if (!alive || generation !== loadGeneration.current) return;
+        if (reason instanceof Error && reason.message === "SESSION_EXPIRED") {
+          setLoggedOut(true);
+          setUser(null);
+          setMatches(null);
+        } else {
+          setError("We couldn't load your dashboard. Your saved items haven't been changed.");
+        }
       } finally {
-        if (alive) setLoading(false);
+        if (alive && generation === loadGeneration.current) setLoading(false);
       }
     }
     load();
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
+
+  async function retryMatches() {
+    if (matchRetrying) return;
+    const generation = loadGeneration.current;
+    setMatchRetrying(true);
+    try {
+      const data = await fetchRecommendations();
+      if (generation !== loadGeneration.current) return;
+      setMatches(data);
+      setMatchError("");
+    } catch (reason) {
+      if (generation !== loadGeneration.current) return;
+      if (reason instanceof Error && reason.message === "SESSION_EXPIRED") {
+        setLoggedOut(true);
+        setUser(null);
+        setMatches(null);
+      } else {
+        setMatchError(reason instanceof Error ? reason.message : "Recommendations are unavailable.");
+      }
+    } finally {
+      if (generation === loadGeneration.current) setMatchRetrying(false);
+    }
+  }
 
   const saved = useMemo(() => {
     if (!user?.saved) return [];
     return ops.filter((o) => user.saved.includes(o.slug));
   }, [ops, user]);
 
-  const level = user?.profile?.level || "400";
-  const recommended = useMemo(
-    () =>
-      ops
-        .filter((o) => o.is_open && (o.levels || []).includes(level) && !user?.saved?.includes(o.slug))
-        .slice(0, 3),
-    [ops, level, user]
-  );
+  const level = user?.profile?.level || "";
+  const recommended = matches?.results ?? [];
 
   const closing = useMemo(
     () =>
@@ -77,6 +143,13 @@ export default function DashboardPage() {
         <div className="mt-8 h-64 motion-safe:animate-pulse rounded-2xl bg-black/[0.05]" />
       </div>
     );
+  }
+
+  if (error) {
+    return <div className="container-x py-14" role="alert">
+      <p>{error}</p>
+      <button className="btn btn-primary mt-4" onClick={() => setAttempt(value => value + 1)}>Try again</button>
+    </div>;
   }
 
   if (loggedOut || !user) {
@@ -117,7 +190,7 @@ export default function DashboardPage() {
           <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-[var(--ink-soft)]">
             {user.profile?.university || "Your university"}
             <span className="text-[var(--muted)]">·</span>
-            Level {level}
+            {level ? `Level ${level}` : "Academic level not set"}
             <Badge tone="success" className="ml-1">
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--success)]" aria-hidden="true" />
               Active
@@ -139,12 +212,34 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      <section className="card mt-7 p-5" aria-labelledby="profile-progress-title">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="profile-progress-title" className="text-lg font-bold">Your profile progress</h2>
+          <Link href="/dashboard/profile" className="btn btn-ghost btn-sm">
+            {user.profile?.completion_percentage === 100 ? "Edit profile" : "Complete your profile"}
+          </Link>
+        </div>
+        {typeof user.profile?.completion_percentage === "number" ? <>
+          <label htmlFor="dashboard-completion" className="mt-3 block text-sm">
+            {user.profile.completion_percentage}% complete
+          </label>
+          <progress id="dashboard-completion" max="100" value={user.profile.completion_percentage}
+            className="mt-2 block h-3 w-full accent-[var(--cobalt)]" />
+          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+            {(user.profile.missing_fields ?? []).filter(key => Object.hasOwn(fields, key)).map(key =>
+              <li key={key}><Link className="underline" href={`/dashboard/profile#${key}`}>
+                Add {fields[key as keyof typeof fields].toLowerCase()}
+              </Link></li>)}
+          </ul>
+        </> : <p className="mt-3 text-sm">Profile progress is unavailable. You can still edit your profile.</p>}
+      </section>
+
       <div className="mt-7 grid gap-4 sm:grid-cols-3">
         <StatTile icon={Bookmark} label="Saved opportunities" value={saved.length} />
         <StatTile
           icon={GraduationCap}
-          label="Open for your level"
-          value={recommended.length + saved.length}
+          label="Matching opportunities"
+          value={matches ? matches.count : "—"}
           tone="success"
         />
         <StatTile icon={CalendarClock} label="Closing in 14 days" value={soonCount} tone="warning" />
@@ -180,16 +275,35 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {recommended.length > 0 && (
-            <>
-              <h2 className="mt-10 text-[20px] font-bold">Picked for Level {level}</h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                {recommended.map((op) => (
-                  <OpportunityCard key={op.id} op={op} compact />
-                ))}
-              </div>
-            </>
-          )}
+          <section className="mt-10" aria-labelledby="matches-title">
+            <h2 id="matches-title" className="text-[20px] font-bold">Matches for your profile</h2>
+            <p className="mt-2 text-sm text-[var(--ink-soft)]">
+              Rule-based suggestions, not eligibility guarantees. Verify requirements with the provider.
+            </p>
+            {matchError ? <div role="alert" className="mt-4">
+              <p>We couldn't load your matches. Your saved opportunities are still available.</p>
+              <button
+                className="btn btn-ghost mt-3"
+                onClick={retryMatches}
+                disabled={matchRetrying}
+                aria-busy={matchRetrying}
+              >
+                {matchRetrying ? "Retrying matches…" : "Retry matches"}
+              </button>
+            </div> : recommended.length === 0 ? <p className="card mt-4 p-5">
+              No matches yet. Update your profile preferences or browse all opportunities.
+            </p> : <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {recommended.map(({ opportunity, reasons }) => <div key={opportunity.id} className="min-w-0">
+                <OpportunityCard op={opportunity} compact />
+                <div className="mt-2 rounded-xl bg-[var(--cobalt-tint)] p-3 text-sm">
+                  <h3 className="font-semibold">Why this matches</h3>
+                  <ul className="mt-1 list-inside list-disc break-words">
+                    {reasons.map(reason => <li key={reason}>{reason}</li>)}
+                  </ul>
+                </div>
+              </div>)}
+            </div>}
+          </section>
         </section>
 
         <aside className="space-y-4">
@@ -237,6 +351,11 @@ export default function DashboardPage() {
 
           <div className="card p-5">
             <h2 className="text-[17px] font-bold">Your profile</h2>
+            {user.profile?.onboarding_status && user.profile.onboarding_status !== "completed" && (
+              <Link href="/onboarding" className="btn btn-ghost btn-sm mt-3">
+                {user.profile.onboarding_status === "not_started" ? "Set up your profile" : "Resume profile setup"}
+              </Link>
+            )}
             <dl className="mt-3 space-y-2.5 text-[14px]">
               {[
                 ["Name", `${user.first_name} ${user.last_name}`.trim() || "—"],

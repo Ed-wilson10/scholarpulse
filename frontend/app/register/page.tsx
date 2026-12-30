@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Briefcase, Code2, GraduationCap, Plane } from "lucide-react";
 import RegisterForm from "@/components/RegisterForm";
 import GoogleSignIn from "@/components/GoogleSignIn";
+import { destination } from "@/lib/onboarding";
 import IconTile from "@/components/ui/IconTile";
 
 export const metadata = { title: "Create account — ScholarPulse" };
@@ -13,7 +14,10 @@ const COVERS = [
   { icon: Briefcase, text: "Graduate roles and paid internships" },
 ];
 
-export default function RegisterPage() {
+export default async function RegisterPage({ searchParams }: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const next = destination((await searchParams).next);
   return (
     <div className="container-x grid gap-10 py-14 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
       <div className="card order-2 hidden p-10 lg:order-1 lg:block">
@@ -44,13 +48,13 @@ export default function RegisterPage() {
         </p>
 
         <div className="card mt-7 p-6">
-          <GoogleSignIn />
-          <RegisterForm />
+          <GoogleSignIn next={next} />
+          <RegisterForm next={next} />
         </div>
 
         <p className="mt-5 text-center text-[15px] text-[var(--ink-soft)]">
           Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-[var(--cobalt)] hover:underline">
+          <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-semibold text-[var(--cobalt)] hover:underline">
             Log in
           </Link>
         </p>

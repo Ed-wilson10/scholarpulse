@@ -67,9 +67,11 @@ unavailable configuration leaves password login usable without loading Google.
 
 ## Blocking follow-up — do not mark Done or merge yet
 
-PR #43 remains a draft and depends on `/onboarding` from Bright's PR #39. The route
-is absent from #43 alone; full new-user onboarding was verified only on the local
-integration preview. #39 is Bright's PR to merge.
+PR #43 remains a draft. Main at `7d64d92` now includes onboarding (#39) and
+the dashboard (#42). The integration uses the shared `ProfileEditor` for
+onboarding and profile editing. Both registration methods receive the same
+validated return destination. Recheck the Google popup with the configured
+OAuth client on this integrated revision before signing off.
 
 Still untested: real third-party password-manager autofill. Refresh tokens are
 revoked at logout; already-issued access tokens remain valid until their existing

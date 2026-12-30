@@ -35,7 +35,7 @@ export default async function LoginPage({
 
         <p className="mt-5 text-center text-[15px] text-[var(--ink-soft)]">
           New here?{" "}
-          <Link href="/register" className="font-semibold text-[var(--cobalt)] hover:underline">
+          <Link href={next ? `/register?next=${encodeURIComponent(next)}` : "/register"} className="font-semibold text-[var(--cobalt)] hover:underline">
             Create a free account
           </Link>
         </p>
