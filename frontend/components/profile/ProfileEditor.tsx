@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { afterSignup, type OnboardingStatus } from "@/lib/onboarding";
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, Loader2 } from "lucide-react";
-import { authFetch, getToken } from "@/lib/api";
+import { authFetch, getSessionKey } from "@/lib/api";
 import ProfileSection, { sections, type Section } from "@/components/profile/ProfileSection";
 import {
   changesSince, draftFrom, fields, missingFields, validate, wasApplied,
@@ -13,9 +13,15 @@ import {
 } from "@/lib/student-profile";
 
 export default function ProfileEditor({ next }: { next?: string }) {
-  const [session, setSession] = useState<string | null>();
+  const [session, setSession] = useState<{ identity: string | null; revision: number }>();
   useEffect(() => {
-    const sync = () => setSession(getToken());
+    const sync = () => {
+      const identity = getSessionKey();
+      // Remount on login/logout, without putting a credential in React's key.
+      setSession(previous => previous?.identity === identity
+        ? previous
+        : { identity, revision: (previous?.revision ?? 0) + 1 });
+    };
     sync();
     window.addEventListener("sp-auth", sync);
     window.addEventListener("storage", sync);
@@ -32,7 +38,7 @@ export default function ProfileEditor({ next }: { next?: string }) {
         <ArrowLeft size={16} aria-hidden="true" /> Dashboard
       </Link>}
       <h1 className="section-title mt-4">{next ? "Set up your student profile" : "Student profile"}</h1>
-      {session ? <Editor key={session} session={session} next={next} /> : <SignIn next={next} />}
+      {session.identity ? <Editor key={session.revision} session={session.identity} next={next} /> : <SignIn next={next} />}
     </div>
   );
 }
@@ -61,7 +67,7 @@ function Editor({ session, next }: { session: string; next?: string }) {
         if (!response.ok) throw new Error();
         const data = await response.json();
         if (!data.profile) throw new Error();
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || getSessionKey() !== session) return;
         if (next && data.profile.onboarding_status === "completed") {
           router.replace(next);
           return;
@@ -75,7 +81,7 @@ function Editor({ session, next }: { session: string; next?: string }) {
     }
     load();
     return () => controller.abort();
-  }, [attempt, next, router]);
+  }, [attempt, next, router, session]);
 
   if (state === "expired") return <SignIn next={next} />;
   if (state === "failed") return (
@@ -92,7 +98,6 @@ function Editor({ session, next }: { session: string; next?: string }) {
   const busy = state === "saving";
   const completion = profile.completion_percentage;
   const missing = missingFields(profile);
-  // Current main returns a read-only nested profile and silently ignores PATCH.
   const editable = typeof completion === "number" && completion >= 0 && completion <= 100;
 
   function showErrors(next: Errors) {
@@ -102,7 +107,7 @@ function Editor({ session, next }: { session: string; next?: string }) {
   }
 
   async function save(status?: "completed" | "skipped") {
-    if (!editable || busy || (!dirty && !status) || getToken() !== session) return;
+    if (!editable || busy || (!dirty && !status) || getSessionKey() !== session) return;
     const edits = status === "skipped" ? {} : changes;
     const invalid = status === "skipped" ? {} : validate(draft);
     if (Object.keys(invalid).length) return showErrors(invalid);
@@ -114,6 +119,7 @@ function Editor({ session, next }: { session: string; next?: string }) {
       });
       if (response.status === 401) return setState("expired");
       const body = await response.json();
+      if (getSessionKey() !== session) return;
       if (response.status === 400) {
         const details = body.profile ?? body;
         const next: Errors = {};
@@ -125,7 +131,6 @@ function Editor({ session, next }: { session: string; next?: string }) {
         setMessage(Object.keys(next).length ? "Check the highlighted fields." : "Check your details and try again.");
         return setState("ready");
       }
-      if (getToken() !== session) return;
       if (!response.ok || !body.profile || !wasApplied(body.profile, edits)) throw new Error();
       if (status && next) {
         if (body.profile.onboarding_status !== status) throw new Error();
