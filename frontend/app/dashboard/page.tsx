@@ -245,7 +245,7 @@ export default function DashboardPage() {
         <StatTile icon={CalendarClock} label="Closing in 14 days" value={soonCount} tone="warning" />
       </div>
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-[1.45fr_0.85fr]">
+      <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,0.85fr)]">
         <section>
           <div className="flex items-center justify-between">
             <h2 className="text-[20px] font-bold">Saved for later</h2>
@@ -308,7 +308,7 @@ export default function DashboardPage() {
 
         <aside className="space-y-4">
           <div className="card p-5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-[17px] font-bold">Deadline watchlist</h2>
               <Badge tone="neutral">Next 21 days</Badge>
             </div>
