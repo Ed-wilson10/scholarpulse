@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Bookmark, CalendarClock, GraduationCap, Lock, ShieldCheck, Sparkles } from "lucide-react";
 import { authFetch, fetchAllOpportunities, fetchRecommendations, getToken } from "@/lib/api";
@@ -20,7 +20,9 @@ export default function DashboardPage() {
   const [error, setError] = useState("");
   const [matches, setMatches] = useState<Recommendations | null>(null);
   const [matchError, setMatchError] = useState("");
+  const [matchRetrying, setMatchRetrying] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const loadGeneration = useRef(0);
 
   useEffect(() => {
     const refresh = () => setAttempt((value) => value + 1);
@@ -36,6 +38,8 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let alive = true;
+    const generation = ++loadGeneration.current;
+    setMatchRetrying(false);
     async function load() {
       setLoading(true);
       setError("");
@@ -63,13 +67,13 @@ export default function DashboardPage() {
           ),
         ]);
         if (recommendations.error === "SESSION_EXPIRED") throw new Error("SESSION_EXPIRED");
-        if (!alive) return;
+        if (!alive || generation !== loadGeneration.current) return;
         setUser(me);
         setOps(list);
         setMatches(recommendations.data);
         setMatchError(recommendations.error);
       } catch (reason) {
-        if (!alive) return;
+        if (!alive || generation !== loadGeneration.current) return;
         if (reason instanceof Error && reason.message === "SESSION_EXPIRED") {
           setLoggedOut(true);
           setUser(null);
@@ -78,7 +82,7 @@ export default function DashboardPage() {
           setError("We couldn't load your dashboard. Your saved items haven't been changed.");
         }
       } finally {
-        if (alive) setLoading(false);
+        if (alive && generation === loadGeneration.current) setLoading(false);
       }
     }
     load();
@@ -86,6 +90,29 @@ export default function DashboardPage() {
       alive = false;
     };
   }, [attempt]);
+
+  async function retryMatches() {
+    if (matchRetrying) return;
+    const generation = loadGeneration.current;
+    setMatchRetrying(true);
+    try {
+      const data = await fetchRecommendations();
+      if (generation !== loadGeneration.current) return;
+      setMatches(data);
+      setMatchError("");
+    } catch (reason) {
+      if (generation !== loadGeneration.current) return;
+      if (reason instanceof Error && reason.message === "SESSION_EXPIRED") {
+        setLoggedOut(true);
+        setUser(null);
+        setMatches(null);
+      } else {
+        setMatchError(reason instanceof Error ? reason.message : "Recommendations are unavailable.");
+      }
+    } finally {
+      if (generation === loadGeneration.current) setMatchRetrying(false);
+    }
+  }
 
   const saved = useMemo(() => {
     if (!user?.saved) return [];
@@ -255,7 +282,14 @@ export default function DashboardPage() {
             </p>
             {matchError ? <div role="alert" className="mt-4">
               <p>We couldn't load your matches. Your saved opportunities are still available.</p>
-              <button className="btn btn-ghost mt-3" onClick={() => setAttempt(value => value + 1)}>Retry matches</button>
+              <button
+                className="btn btn-ghost mt-3"
+                onClick={retryMatches}
+                disabled={matchRetrying}
+                aria-busy={matchRetrying}
+              >
+                {matchRetrying ? "Retrying matches…" : "Retry matches"}
+              </button>
             </div> : recommended.length === 0 ? <p className="card mt-4 p-5">
               No matches yet. Update your profile preferences or browse all opportunities.
             </p> : <div className="mt-4 grid gap-4 sm:grid-cols-2">
