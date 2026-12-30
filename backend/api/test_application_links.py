@@ -1,8 +1,10 @@
+from datetime import date
 from importlib import import_module
 
 from django.apps import apps as global_apps
 from django.contrib.auth.models import User
 from django.core.management import call_command
+from django.db import connection
 from django.test import TestCase
 from django.utils.text import slugify
 from rest_framework.test import APITestCase
@@ -35,6 +37,25 @@ def seed_item(title):
 
 
 class SeedLinkDataTests(TestCase):
+    def test_fulbright_deadline_repair_preserves_later_edits(self):
+        item = seed_item("Fulbright Foreign Student Program Ghana")
+        self.assertEqual(item["deadline"], date(2026, 6, 5))
+        repair = import_module("api.migrations.0005_fulbright_deadline").correct_deadline
+        listing = Opportunity.objects.create(
+            slug=slugify(item["title"]), title=item["title"],
+            application_url=item["application_url"], source_url=item["source_url"],
+            deadline=date(2027, 5, 31),
+        )
+        editor = connection.schema_editor()
+        repair(global_apps, editor)
+        listing.refresh_from_db()
+        self.assertEqual(listing.deadline, item["deadline"])
+        listing.deadline = date(2028, 3, 1)
+        listing.save()
+        repair(global_apps, editor)
+        listing.refresh_from_db()
+        self.assertEqual(listing.deadline, date(2028, 3, 1))
+
     def test_seed_items_have_official_https_links_and_no_known_bad_destinations(self):
         for item in DATA:
             slug = slugify(item["title"])
