@@ -19,25 +19,59 @@ unavailable configuration leaves password login usable without loading Google.
   malformed-session responses, local logout on network failure and safe redirects.
 - Profile editing uses a stable session key, not the rotating access token, so
   refreshing access does not invalidate later saves or discard an in-progress form.
-  The same adaptation is requested on Bright's extracted editor in PR #39.
+  The same adaptation is carried into Bright's shared editor in PR #39.
+
+## Real-provider QA — 30 December 2026 (PR #43 head 5eff7e1)
+
+- **Review fix:** `authFetch` captures the stable login-session key before sending
+  and checks it before refresh and again before retry. Two new tests cover account
+  switching before a delayed 401 (only the original PATCH is sent) and account
+  switching while refresh is pending. 39 frontend tests and the production build
+  pass on the PR branch.
+- **Google Cloud setup:** External/Testing OAuth client with test user
+  `edseyjr@gmail.com`, and authorized JavaScript origins `http://localhost:3000`
+  and `http://127.0.0.1:3000`. Only the public client ID is stored in local,
+  ignored `.env` files; the client secret was never copied into the repo.
+- **Real browser sign-in:** the official Google Identity Services popup opens for
+  the Google account and completes the real credential exchange.
+  - Existing password account conflict returns HTTP 409 and the UI directs the
+    student to password sign-in; the account is not silently linked.
+  - Returning linked account (temporary local QA link, removed afterwards) returned
+    HTTP 200 with `is_new_user: false`, issued tokens and opened `/dashboard`.
+  - Signing in from `/login?next=%2Fopportunities` preserved the return destination.
+  - Logout returned 200, cleared local tokens, gated `/dashboard`, and the revoked
+    refresh token was rejected with 401.
+  - Dismissing the popup left the form usable without a stuck busy state; selecting
+    Continue with Google again succeeded. Keyboard Enter activated the control.
+  - At 390px width the Google button fits the layout with no horizontal overflow.
+    The merged SCRUM-16 password visibility controls still show/hide correctly.
+  - New Google account creation returned HTTP 200 with `is_new_user: true` and
+    tokens, and routed to `/onboarding?next=%2Fdashboard`.
+- **Local integration with #39 (not merged remotely):** `/onboarding` loaded the
+  shared profile editor. Replacing the access token with an invalid value and
+  saving refreshed through `/auth/refresh/` without losing the draft; saving
+  progress returned `onboarding_status: "in_progress"`, Save and finish returned
+  `completed`, redirected to `/dashboard`, and revisiting `/onboarding` redirected
+  away. The temporary new account and temporary Google link were then removed by
+  restoring the pre-QA database backup.
+- **Local integration checks:** production build passes with 45 frontend tests
+  (SCRUM-9 + #39 onboarding + #41 password controls + SCRUM-11 dashboard).
+  All 84 backend tests pass with Django checks clean.
+- **Known console noise:** pages loading the Google button still log a 403 for
+  `accounts.google.com/gsi/button` plus
+  `[GSI_LOGGER]: The given origin is not allowed for the given client ID.` despite
+  both origins being saved in Google Cloud. A minimal page using only Google's
+  official snippet reproduces the same 403, so it is not caused by this component;
+  real popup sign-in still succeeds. A Cross-Origin-Opener-Policy warning also
+  appears while the popup is open. This is not claimed as a clean console.
 
 ## Blocking follow-up — do not mark Done or merge yet
 
-Neither local environment contains a Google OAuth Web client ID. Configure the
-same public client ID as `GOOGLE_CLIENT_ID` in backend/.env and
-`NEXT_PUBLIC_GOOGLE_CLIENT_ID` in frontend/.env.local. In Google Cloud authorise the
-exact browser origin, e.g. `http://localhost:3000`. No client secret is needed by
-this flow. Restart both processes after configuration.
+PR #43 remains a draft and depends on `/onboarding` from Bright's PR #39. The route
+is absent from #43 alone; full new-user onboarding was verified only on the local
+integration preview. #39 is Bright's PR to merge.
 
-Bright's draft PR #39 supplies `/onboarding`; new Google users are routed there,
-but that route is deliberately not duplicated in this PR.
-
-Still needed: real Google consent/popup cancellation/retry, mobile and keyboard
-Google flows, new-account onboarding, returning-account navigation, and SCRUM-16
-integration. Native Google popup dismissal does not set a busy application state;
-the user can select the official button again. This is implementation intent,
-not a claim of completed real-provider QA.
-
-Refresh tokens are revoked at logout; already-issued access tokens remain valid
-until their existing expiry. Local storage remains the project's existing token
-storage policy, not an XSS-resistant credential store.
+Still untested: real third-party password-manager autofill. Refresh tokens are
+revoked at logout; already-issued access tokens remain valid until their existing
+expiry. Local storage remains the project's existing token storage policy, not an
+XSS-resistant credential store. SCRUM-9 is not moved to Done yet.
