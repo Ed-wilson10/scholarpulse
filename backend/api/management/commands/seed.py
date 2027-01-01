@@ -255,7 +255,7 @@ DATA = [
         "funding": "full",
         "countries": "Ghana",
         "host_country": "United States",
-        "deadline": date(2027, 5, 31),
+        "deadline": date(2026, 6, 5),
         "application_url": "https://gh.usembassy.gov/fulbright-foreign-student-program-fulbright-fsp-2/",
         "source_url": "https://gh.usembassy.gov/fulbright-foreign-student-program-fulbright-fsp-2/",
         "image_url": UNSPLASH.format("1523240795612-9a054b0db644"),
