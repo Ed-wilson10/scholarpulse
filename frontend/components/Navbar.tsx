@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { ChevronDown, LayoutDashboard, LogOut, Menu, ShieldCheck, X } from "lucide-react";
-import { clearTokens, fetchMe, getToken } from "@/lib/api";
+import { logout, fetchMe, getToken } from "@/lib/api";
 import type { User } from "@/lib/types";
 import Logo from "./ui/Logo";
 
@@ -141,6 +141,7 @@ function AccountMenu({ user, onSignOut }: { user: User; onSignOut: () => void })
 export default function Navbar() {
   const [user, setUser] = useState<User | null>(null);
   const [open, setOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -161,13 +162,17 @@ export default function Navbar() {
     };
   }, []);
 
-  const signOut = () => {
-    clearTokens();
+  const signOut = async () => {
+    setLogoutError("");
     setUser(null);
+    window.google?.accounts.id.disableAutoSelect();
+    try { await logout(); }
+    catch { setLogoutError("Signed out on this device. Server revocation couldn't be confirmed; other copies of this session may remain valid until expiry."); }
   };
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[rgba(250,247,242,0.86)] backdrop-blur-xl">
+      {logoutError && <p role="alert" className="container-x py-2 text-sm">{logoutError}</p>}
       <div className="container-x flex h-16 items-center justify-between gap-4">
         <Link href="/" onClick={() => setOpen(false)} aria-label="ScholarPulse home">
           <Logo />

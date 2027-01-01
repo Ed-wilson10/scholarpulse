@@ -82,17 +82,94 @@ export function clearTokens() {
   window.dispatchEvent(new Event("sp-auth"));
 }
 
+let pendingRefresh: { token: string; promise: Promise<string | null> } | null = null;
+
+async function refreshAccess(): Promise<string | null> {
+  const refresh = localStorage.getItem("sp_refresh");
+  if (!refresh) return null;
+  if (pendingRefresh?.token === refresh) return pendingRefresh.promise;
+  const promise = (async () => {
+    const response = await fetch(`${API_URL}/auth/refresh/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh }),
+    });
+    // An old request must never restore a session after logout or account switching.
+    if (localStorage.getItem("sp_refresh") !== refresh) return null;
+    if (response.status === 401 || response.status === 400) {
+      clearTokens();
+      return null;
+    }
+    if (!response.ok) throw new Error("Session refresh is unavailable. Please try again.");
+    const data = await response.json();
+    if (typeof data.access !== "string" || !data.access) throw new Error("Invalid session response.");
+    if (localStorage.getItem("sp_refresh") !== refresh) return null;
+    // Token rotation isn't an account change; don't remount an in-progress profile form.
+    localStorage.setItem("sp_access", data.access);
+    if (typeof data.refresh === "string") localStorage.setItem("sp_refresh", data.refresh);
+    return data.access as string;
+  })();
+  pendingRefresh = { token: refresh, promise };
+  try { return await promise; }
+  finally { if (pendingRefresh?.promise === promise) pendingRefresh = null; }
+}
+
 export async function authFetch(path: string, options: RequestInit = {}) {
-  const token = getToken();
-  const res = await fetch(`${API_URL}${path}`, {
+  const send = (token: string | null) => {
+    const headers = new Headers(options.headers);
+    if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    return fetch(`${API_URL}${path}`, {
     ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options.headers || {}),
-    },
+      headers,
+    });
+  };
+  // A retry must stay inside the login that started this request.
+  const session = getSessionKey();
+  const token = getToken();
+  const response = await send(token);
+  if (response.status !== 401 || !token || options.signal?.aborted) return response;
+  if (getSessionKey() !== session) return response;
+  const current = getToken();
+  if (!current) return response;
+  const refreshed = current !== token ? current : await refreshAccess();
+  if (!refreshed || options.signal?.aborted || getSessionKey() !== session) return response;
+  return send(refreshed);
+}
+
+export async function googleSignIn(credential: string) {
+  const response = await fetch(`${API_URL}/auth/google/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ credential }),
   });
-  return res;
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const messages: Record<number, string> = {
+      401: "Google sign-in expired or could not be verified. Please try again.",
+      403: "This account cannot sign in. Contact the site administrator.",
+      409: "An account already uses this email. Please use your password to sign in.",
+      503: "Google sign-in is unavailable. Use your email and password or try again later.",
+    };
+    throw new Error(messages[response.status] || "Google sign-in failed. Please try again.");
+  }
+  if (typeof data.access !== "string" || typeof data.refresh !== "string" ||
+      typeof data.is_new_user !== "boolean" || typeof data.onboarding_status !== "string") {
+    throw new Error("Google sign-in returned an invalid session. Please try again.");
+  }
+  return data as { access: string; refresh: string; is_new_user: boolean; onboarding_status: string };
+}
+
+export async function logout() {
+  const refresh = localStorage.getItem("sp_refresh");
+  clearTokens();
+  if (!refresh) return;
+  const response = await fetch(`${API_URL}/auth/logout/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh }),
+  });
+  if (!response.ok && response.status !== 400) throw new Error("Remote sign-out could not be confirmed.");
 }
 
 export async function login(email: string, password: string) {

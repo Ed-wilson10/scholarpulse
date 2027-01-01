@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Briefcase, Code2, GraduationCap, Plane } from "lucide-react";
 import RegisterForm from "@/components/RegisterForm";
+import GoogleSignIn from "@/components/GoogleSignIn";
 import { destination } from "@/lib/onboarding";
 import IconTile from "@/components/ui/IconTile";
 
@@ -47,6 +48,7 @@ export default async function RegisterPage({ searchParams }: {
         </p>
 
         <div className="card mt-7 p-6">
+          <GoogleSignIn next={next} />
           <RegisterForm next={next} />
         </div>
 

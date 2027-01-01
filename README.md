@@ -54,6 +54,9 @@ Change that password before deploying anywhere public.
 
 #### Google sign-in (optional)
 
+Frontend reviewers: follow [the teammate setup guide](docs/google-signin-local-setup.md)
+for branch selection, both environment variables, rebuild steps and troubleshooting.
+
 Google sign-in verifies Google Identity Services ID tokens on the backend with `google-auth`.
 It stays disabled until `GOOGLE_CLIENT_ID` is set in `backend/.env`:
 

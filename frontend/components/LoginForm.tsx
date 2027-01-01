@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { login } from "@/lib/api";
 import FormError from "./ui/FormError";
+import { safeDestination } from "@/lib/auth-navigation";
 import PasswordInput from "./PasswordInput";
 
 export default function LoginForm({ next }: { next: string }) {
@@ -21,7 +22,7 @@ export default function LoginForm({ next }: { next: string }) {
     setBusy(true);
     try {
       await login(email.trim(), password);
-      router.push(next.startsWith("/") ? next : "/dashboard");
+      router.push(safeDestination(next));
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not log in.");
